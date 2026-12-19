@@ -1,0 +1,37 @@
+{{ define "main" }}
+{{- $pages := .Pages.ByDate.Reverse -}}
+{{- $paginator := .Paginate $pages 30 -}}
+
+<div class="list-layout">
+  <header class="list-header">
+    <h1 class="list-title">{{ i18n "nav_posts" }}</h1>
+    <span class="header-count">{{ len $pages }}{{ i18n "post_count_unit" }}</span>
+  </header>
+
+  <div class="list-toolbar">
+    <span class="list-count"></span>
+    {{ partial "view-switcher.html" . }}
+  </div>
+
+  <div class="posts-stream" id="postsStream" data-view="list">
+    {{ range $paginator.Pages }}
+      {{ partial "post-card.html" . }}
+    {{ else }}
+      <p class="empty-text">{{ i18n "no_posts" }}</p>
+    {{ end }}
+  </div>
+
+  {{ with $paginator.Next }}
+    <div id="infiniteScrollTrigger" data-next-url="{{ .URL }}"></div>
+    <div id="infiniteScrollLoader" class="infinite-loader">
+      <span class="loader-text">{{ i18n "loading_more" | default "Loading..." }}</span>
+    </div>
+  {{ end }}
+
+  <noscript>
+    <div class="pagination-fallback">
+      {{ template "_internal/pagination.html" . }}
+    </div>
+  </noscript>
+</div>
+{{ end }}

@@ -1,35 +1,34 @@
 ---
-title: "hugodex-k Full Features Showcase (Comprehensive Test Suite)"
+title: "Feature Showcase"
 date: 2026-11-18T10:00:00+09:00
 draft: false
-category: "Showcase"
+categories: ["Showcase"]
 tags: ["LaTeX", "KaTeX", "Mermaid", "Chroma", "Showcase"]
 math: true
 mermaid: true
 ---
 
-This page is a comprehensive validation test suite covering all rendering capabilities of the `hugodex-k` blog engine: KaTeX math equations, Mermaid diagrams, responsive images, code syntax highlighting, callouts, tables, and tabs.
+Reference post covering KaTeX math, Mermaid diagrams, inline SVG, HTML widgets, images, code blocks, callouts, tables, and tabs.
 
 ---
 
-## 1. Images and Automatic Thumbnails
+## 1. Images and Thumbnails
 
-The `image.jpg` file located in this post's bundle folder is automatically converted into a **256x256 high-efficiency thumbnail** on post lists, while rendering in full resolution inside the article body below:
+`image.jpg` in this bundle is resized to a `512x320` WebP thumbnail on list pages while rendering at full size inside the article.
 
 ![Showcase Test Image](image.jpg)
 
 ---
 
-## 2. LaTeX Mathematics (KaTeX)
+## 2. LaTeX Math (KaTeX)
 
 ### 2.1 Inline Math
-Formulas embedded naturally within the prose:
 - Euler's Identity: $e^{i\pi} + 1 = 0$
 - Limits: $\lim_{x \to 0} \frac{\sin x}{x} = 1$
 - Symbols: $\forall x \in \mathbb{R}$, $\exists \epsilon > 0$, $\alpha, \beta, \gamma, \delta, \lambda, \mu, \sigma, \omega, \Omega, \Delta$
 
-### 2.2 Display Block Math with Mobile Responsiveness
-Wide equations do not overflow the viewport on small mobile screens; they scroll horizontally with ease:
+### 2.2 Display Math
+Wide equations scroll horizontally on narrow viewports.
 
 Gaussian Integral:
 $$
@@ -90,9 +89,9 @@ sequenceDiagram
 
 ---
 
-## 4. Directly Editable Inline SVG Vector Diagrams
+## 4. Inline SVG
 
-Beyond generated charts like Mermaid, you can directly embed raw `<svg>` code into Markdown for pixel-precise custom vector diagrams. With a responsive `viewBox`, diagrams scale cleanly on mobile devices without distortion:
+Raw `<svg>` elements can be embedded directly in Markdown and scale via `viewBox`.
 
 <svg viewBox="0 0 540 120" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width: 100%; height: auto; margin: 1.5rem auto; display: block;">
   <rect x="10" y="25" width="140" height="70" rx="8" fill="var(--bg-secondary, #f8fafc)" stroke="var(--border-color, #cbd5e1)" stroke-width="2"/>
@@ -113,12 +112,12 @@ Beyond generated charts like Mermaid, you can directly embed raw `<svg>` code in
 
 ---
 
-## 5. Live Interactive Inline HTML Components
+## 5. Interactive HTML Widget
 
-With Hugo Goldmark's `unsafe: true` configuration and custom responsive widget styles, you can directly embed HTML5 `<canvas>`, `<input type="range">`, `<button>`, and `<script>` blocks. Interactive widgets function in real time both in the web editor preview and on the deployed site:
+With `unsafe: true` enabled, `<canvas>`, `<input>`, and `<script>` blocks work in both the editor preview and built pages.
 
 <div class="interactive-widget">
-  <div style="font-weight: 700; margin-bottom: 0.5rem; font-size: 0.95rem;">⚡ Real-time Sine Wave Amplitude Simulator</div>
+  <div style="font-weight: 600; margin-bottom: 0.5rem; font-size: 0.9rem;">Sine Wave Amplitude</div>
   <div style="display: flex; gap: 0.75rem; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap;">
     <label for="sineAmpRangeEn" style="font-size: 0.85rem; font-weight: 500;">Amplitude:</label>
     <input type="range" id="sineAmpRangeEn" min="10" max="90" value="45" style="cursor: pointer;">
@@ -158,13 +157,12 @@ With Hugo Goldmark's `unsafe: true` configuration and custom responsive widget s
 
 ---
 
-## 6. Code Blocks with Syntax Highlighting
+## 6. Code Blocks
 
-Quickly copy source code to clipboard using the button in the header.
+Use the copy button in the header to copy code.
 
 ```python
 def quicksort(arr: list[int]) -> list[int]:
-    """Clean and standard QuickSort implementation."""
     if len(arr) <= 1:
         return arr
     pivot = arr[len(arr) // 2]
@@ -178,7 +176,7 @@ print(quicksort([3, 6, 8, 10, 1, 2, 1]))
 
 ---
 
-## 5. Callouts
+## 7. Callouts
 
 {{< callout type="theorem" title="Pythagorean Theorem" >}}
 In any right-angled triangle, the area of the square whose side is the hypotenuse is equal to the sum of the areas of the squares on the other two sides:
@@ -187,24 +185,24 @@ a^2 + b^2 = c^2
 $$
 {{< /callout >}}
 
-{{< callout type="tip" title="Authoring Tip" >}}
-When an image is added to a post bundle, Hugo automatically detects the first image and converts it into a `256x256` thumbnail.
+{{< callout type="tip" title="Thumbnails" >}}
+Adding an image to a post bundle generates a `512x320` thumbnail from the first image.
 {{< /callout >}}
 
 ---
 
-## 6. Table
+## 8. Table
 
 | Component | Technology | Role |
 | :--- | :--- | :--- |
-| SSG Engine | Hugo Extended 0.139 | Fast static generation & image pipeline |
-| Math Engine | KaTeX | Bundled client-side LaTeX math rendering |
-| Diagrams | Mermaid.js | Plain-text charts and diagrams |
-| Local Server | Python 3 (dev.py) | Zero-dependency local REST API server |
+| SSG | Hugo Extended 0.139 | Build and image pipeline |
+| Math | KaTeX | Bundled LaTeX rendering |
+| Diagrams | Mermaid / SVG | Text-based diagrams and vector graphics |
+| Local Server | Python 3 (`dev.py`) | Zero-dependency editing server |
 
 ---
 
-## 7. Tabs Component
+## 9. Tabs
 
 {{< tabs >}}
 {{< tab name="Python" >}}

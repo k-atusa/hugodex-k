@@ -1,21 +1,36 @@
-# 한국어 UI 번역 (Active Keys Only)
 nav_posts: "포스트"
 nav_categories: "카테고리"
 nav_tags: "태그"
 
+all_categories: "전체 카테고리"
+all_tags: "전체 태그"
+uncategorized: "미분류"
+
 table_of_contents: "목차"
-updated_on: "수정일"
+updated_on: "수정"
 minute: "분"
+post_count_unit: "개"
 
 tag_list: "태그"
 category_list: "카테고리"
+tag_search_placeholder: "태그 검색"
+sort_count: "글 많은 순"
+sort_name: "이름순"
 
 prev_post: "이전 글"
 next_post: "다음 글"
-no_posts: "등록된 게시물이 없습니다."
+no_posts: "게시물이 없습니다."
+no_categories: "등록된 카테고리가 없습니다."
+no_tags: "등록된 태그가 없습니다."
+loading_more: "불러오는 중..."
+back_to_top: "맨 위로"
 
 hidden_badge: "비공개"
 
-view_list: "리스트"
-view_large: "큰 블록"
-view_small: "작은 블록"
+copy_code: "복사"
+copied_code: "복사됨"
+
+view_switcher_label: "보기 방식"
+view_list: "목록"
+view_large: "큰 카드"
+view_small: "작은 카드"

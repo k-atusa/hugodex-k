@@ -1,120 +1,124 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
 
-  {{/* SEO: Title, Description, Canonical, Hreflang, OG */}}
   <title>{{ if .IsHome }}{{ site.Title }}{{ with site.Params.description }} - {{ . }}{{ end }}{{ else }}{{ .Title }} | {{ site.Title }}{{ end }}</title>
-  <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ with .Summary }}{{ . }}{{ else }}{{ site.Params.description }}{{ end }}{{ end }}">
+  <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ with .Summary }}{{ . | plainify | truncate 160 }}{{ else }}{{ site.Params.description }}{{ end }}{{ end }}">
   <meta name="author" content="{{ with .Params.author }}{{ . }}{{ else }}{{ site.Params.author }}{{ end }}">
 
   <link rel="canonical" href="{{ .Permalink }}">
   {{ if .IsTranslated }}
-    {{ range .Translations }}
+    {{ range .AllTranslations }}
       <link rel="alternate" hreflang="{{ .Language.LanguageCode | default .Lang }}" href="{{ .Permalink }}">
     {{ end }}
-    <link rel="alternate" hreflang="{{ .Language.LanguageCode | default .Lang }}" href="{{ .Permalink }}">
     {{ with index .Translations 0 }}
       <link rel="alternate" hreflang="x-default" href="{{ .Permalink }}">
     {{ end }}
   {{ end }}
 
-  <meta property="og:title" content="{{ .Title }}">
-  <meta property="og:description" content="{{ with .Description }}{{ . }}{{ else }}{{ with .Summary }}{{ . }}{{ else }}{{ site.Params.description }}{{ end }}{{ end }}">
+  <meta property="og:title" content="{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }}{{ end }}">
+  <meta property="og:description" content="{{ with .Description }}{{ . }}{{ else }}{{ with .Summary }}{{ . | plainify | truncate 160 }}{{ else }}{{ site.Params.description }}{{ end }}{{ end }}">
   <meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}">
   <meta property="og:url" content="{{ .Permalink }}">
   <meta property="og:site_name" content="{{ site.Title }}">
+  {{ $ogImage := "" }}
   {{ with .Params.featured_image }}
-    <meta property="og:image" content="{{ . | absURL }}">
+    {{ $ogImage = . | absURL }}
+  {{ else }}
+    {{ $imgs := .Resources.ByType "image" }}
+    {{ if gt (len $imgs) 0 }}
+      {{ $ogImage = (index $imgs 0).Permalink }}
+    {{ end }}
+  {{ end }}
+  {{ with $ogImage }}
+    <meta property="og:image" content="{{ . }}">
   {{ end }}
 
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{{ .Title }}">
-  <meta name="twitter:description" content="{{ with .Description }}{{ . }}{{ else }}{{ with .Summary }}{{ . }}{{ else }}{{ site.Params.description }}{{ end }}{{ end }}">
+  <meta name="twitter:card" content="{{ if $ogImage }}summary_large_image{{ else }}summary{{ end }}">
+  <meta name="twitter:title" content="{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }}{{ end }}">
+  <meta name="twitter:description" content="{{ with .Description }}{{ . }}{{ else }}{{ with .Summary }}{{ . | plainify | truncate 160 }}{{ else }}{{ site.Params.description }}{{ end }}{{ end }}">
 
-  {{/* Inline theme and view mode init script before CSS loads */}}
   <script>
     (function () {
       var savedTheme = localStorage.getItem('theme') || localStorage.getItem('hugodex_theme');
-      var theme = savedTheme ? savedTheme : 'light';
+      var theme = (savedTheme === 'dark' || savedTheme === 'light')
+        ? savedTheme
+        : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       document.documentElement.setAttribute('data-theme', theme);
 
-      var savedView = localStorage.getItem('hugodex_view_mode') || 'list';
-      document.documentElement.setAttribute('data-view-mode', savedView);
+      var savedView = localStorage.getItem('hugodex_view_mode');
+      var view = (savedView === 'list' || savedView === 'large-block' || savedView === 'small-block') ? savedView : 'list';
+      document.documentElement.setAttribute('data-view-mode', view);
     })();
   </script>
 
-  {{/* CSS loaded via relURL without leading spaces */}}
   <link rel="stylesheet" href="{{ "css/main.css" | relURL }}">
   <link rel="stylesheet" href="{{ "css/chroma.css" | relURL }}">
 
-  {{/* KaTeX: conditional {{ if ne .Params.math false }} */}}
   {{ if ne .Params.math false }}
     <link rel="stylesheet" href="{{ "vendor/katex/katex.min.css" | relURL }}">
     <script defer src="{{ "vendor/katex/katex.min.js" | relURL }}"></script>
     <script defer src="{{ "vendor/katex/contrib/auto-render.min.js" | relURL }}"></script>
     <script>
       document.addEventListener("DOMContentLoaded", function () {
-        if (typeof renderMathInElement === "function") {
-          renderMathInElement(document.body, {
-            delimiters: [
-              { left: "$$", right: "$$", display: true },
-              { left: "\\[", right: "\\]", display: true },
-              { left: "\\begin{equation}", right: "\\end{equation}", display: true },
-              { left: "\\begin{align}", right: "\\end{align}", display: true },
-              { left: "\\begin{alignat}", right: "\\end{alignat}", display: true },
-              { left: "\\begin{gather}", right: "\\end{gather}", display: true },
-              { left: "\\begin{CD}", right: "\\end{CD}", display: true },
-              { left: "$", right: "$", display: false },
-              { left: "\\(", right: "\\)", display: false }
-            ],
-            throwOnError: false,
-            errorColor: "#ef4444",
-            macros: {
-              "\\R": "\\mathbb{R}",
-              "\\C": "\\mathbb{C}",
-              "\\N": "\\mathbb{N}",
-              "\\Z": "\\mathbb{Z}",
-              "\\Q": "\\mathbb{Q}",
-              "\\norm": "\\left\\lVert #1 \\right\\rVert",
-              "\\abs": "\\left\\lvert #1 \\right\\rvert",
-              "\\inner": "\\left\\langle #1, #2 \\right\\rangle"
-            },
-            ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"]
-          });
-        }
+        if (typeof renderMathInElement !== "function") return;
+        var root = document.querySelector(".markdown-content") || document.querySelector(".site-main");
+        if (!root) return;
+        renderMathInElement(root, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "\\[", right: "\\]", display: true },
+            { left: "\\begin{equation}", right: "\\end{equation}", display: true },
+            { left: "\\begin{align}", right: "\\end{align}", display: true },
+            { left: "\\begin{alignat}", right: "\\end{alignat}", display: true },
+            { left: "\\begin{gather}", right: "\\end{gather}", display: true },
+            { left: "\\begin{CD}", right: "\\end{CD}", display: true },
+            { left: "$", right: "$", display: false },
+            { left: "\\(", right: "\\)", display: false }
+          ],
+          throwOnError: false,
+          errorColor: "#dc2626",
+          macros: {
+            "\\R": "\\mathbb{R}",
+            "\\C": "\\mathbb{C}",
+            "\\N": "\\mathbb{N}",
+            "\\Z": "\\mathbb{Z}",
+            "\\Q": "\\mathbb{Q}",
+            "\\norm": "\\left\\lVert #1 \\right\\rVert",
+            "\\abs": "\\left\\lvert #1 \\right\\rvert",
+            "\\inner": "\\left\\langle #1, #2 \\right\\rangle"
+          },
+          ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code", "button", "kbd", "svg", "nav", "header", "footer"]
+        });
       });
     </script>
   {{ end }}
 
-  {{/* Mermaid: conditional {{ if ne .Params.mermaid false }} */}}
   {{ if ne .Params.mermaid false }}
     <script defer src="{{ "vendor/mermaid/mermaid.min.js" | relURL }}"></script>
     <script>
       document.addEventListener("DOMContentLoaded", function () {
-        if (typeof mermaid !== "undefined") {
-          var nodes = document.querySelectorAll('.mermaid');
-          if (!nodes.length) return;
-          var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-          mermaid.initialize({
-            startOnLoad: false,
-            theme: isDark ? 'dark' : 'neutral',
-            securityLevel: 'loose',
-            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-          });
-          nodes.forEach(function (node) {
-            if (!node.getAttribute('data-mermaid-src')) {
-              node.setAttribute('data-mermaid-src', node.textContent);
-            }
-          });
-          mermaid.run({ nodes: nodes }).catch(function (err) {
-            console.warn('Mermaid rendering notice:', err);
-          });
-        }
+        if (typeof mermaid === "undefined") return;
+        var nodes = document.querySelectorAll('.mermaid');
+        if (!nodes.length) return;
+        var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        mermaid.initialize({
+          startOnLoad: false,
+          theme: isDark ? 'dark' : 'neutral',
+          securityLevel: 'loose',
+          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard", Roboto, sans-serif'
+        });
+        nodes.forEach(function (node) {
+          if (!node.getAttribute('data-mermaid-src')) {
+            node.setAttribute('data-mermaid-src', node.textContent);
+          }
+        });
+        mermaid.run({ nodes: nodes }).catch(function (err) {
+          console.warn('Mermaid render error:', err);
+        });
       });
     </script>
   {{ end }}
 
-  {{/* Load js/blog.js via relURL */}}
   <script defer src="{{ "js/blog.js" | relURL }}"></script>
 </head>

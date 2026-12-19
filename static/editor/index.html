@@ -5,192 +5,376 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>hugodex Editor</title>
+  <script>
+    (function () {
+      var saved = localStorage.getItem('theme') || localStorage.getItem('hugodex_theme');
+      var theme = (saved === 'dark' || saved === 'light')
+        ? saved
+        : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
   <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../css/chroma.css">
   <link rel="stylesheet" href="editor.css">
   <script defer src="../vendor/katex/katex.min.js"></script>
   <script defer src="../vendor/katex/contrib/auto-render.min.js"></script>
   <script defer src="../vendor/mermaid/mermaid.min.js"></script>
+  <script defer src="highlighter.js"></script>
+  <script defer src="editor.js"></script>
 </head>
 
 <body class="editor-app">
-  <!-- Top Navigation Bar -->
+  <!-- Top Bar -->
   <header class="app-header">
     <div class="header-left">
-      <a href="../" class="nav-back-link" title="블로그 메인으로 이동">← 블로그</a>
-      <div class="brand">
-        <span class="brand-badge">H</span>
-        <span class="brand-title">hugodex <strong>Editor</strong></span>
-      </div>
+      <button type="button" class="icon-btn" id="sidebarToggleBtn" title="사이드바 토글 (Ctrl+B)" aria-label="사이드바 토글">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+          <line x1="9" y1="3" x2="9" y2="21"></line>
+        </svg>
+      </button>
+      <a href="../" class="nav-back-link" id="blogHomeLink" title="빌드된 블로그 열기" style="display: none;">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+        <span>블로그</span>
+      </a>
+      <span class="brand-title">hugodex</span>
     </div>
 
     <div class="header-center">
-      <span class="active-slug" id="currentSlugDisplay" title="현재 포스트 슬러그">선택된 글 없음</span>
+      <span class="active-slug" id="currentSlugDisplay" title="슬러그">선택된 글 없음</span>
 
-      <!-- Visibility Toggle Pill (공개 / 비공개) -->
-      <button type="button" class="visibility-toggle public" id="visibilityToggleBtn" title="클릭하여 가시성(공개/비공개) 전환">
+      <button type="button" class="visibility-toggle public" id="visibilityToggleBtn" title="클릭하여 공개/비공개 전환" disabled>
         <span class="vis-dot"></span>
-        <span class="vis-text" id="visibilityText">공개</span>
+        <span id="visibilityText">공개</span>
       </button>
 
-      <!-- Language Switcher -->
-      <div class="lang-switch-group">
-        <button type="button" class="lang-btn active" data-lang="ko" id="langKoBtn">KO</button>
-        <button type="button" class="lang-btn" data-lang="en" id="langEnBtn">EN</button>
+      <div class="segmented-sm" role="group" aria-label="언어">
+        <button type="button" class="seg-btn active" data-lang="ko" id="langKoBtn">KO</button>
+        <button type="button" class="seg-btn" data-lang="en" id="langEnBtn">EN</button>
       </div>
     </div>
 
     <div class="header-right">
-      <div class="status-indicator">
+      <span class="save-state" id="saveState">
         <span class="status-dot synced" id="syncStatusDot"></span>
-        <span class="status-text" id="syncStatusText">동기화됨</span>
-      </div>
-      <button type="button" class="btn btn-subtle" id="newPostBtn">＋ 새 글</button>
-      <button type="button" class="btn btn-danger" id="deletePostBtn" style="display: none;">🗑 삭제</button>
-      <button type="button" class="btn btn-primary" id="savePostBtn">💾 저장 <kbd>Ctrl+S</kbd></button>
+        <span id="syncStatusText">준비됨</span>
+      </span>
+
+      <button type="button" class="icon-btn" id="themeToggleBtn" title="테마 전환" aria-label="테마 전환">
+        <svg class="icon-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+
+      <button type="button" class="btn btn-subtle" id="newPostBtn">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>새 글</span>
+      </button>
+
+      <button type="button" class="btn btn-danger-ghost" id="deletePostBtn" title="삭제" style="display: none;">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          <path d="M10 11v6"></path>
+          <path d="M14 11v6"></path>
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+        </svg>
+        <span>삭제</span>
+      </button>
+
+      <button type="button" class="btn btn-primary" id="savePostBtn">
+        <span>저장</span>
+        <kbd>Ctrl+S</kbd>
+      </button>
     </div>
   </header>
 
   <!-- Main Workspace -->
   <div class="workspace-body">
-    <!-- Left Sidebar: Post Manager -->
+    <!-- Sidebar -->
     <aside class="sidebar-pane" id="sidebarPane">
       <div class="sidebar-top">
         <div class="sidebar-heading">
-          <span class="heading-title">포스트 관리</span>
+          <span>포스트</span>
           <span class="heading-count" id="sidebarCount">0</span>
         </div>
-        <div class="search-wrap">
-          <input type="text" id="postSearchInput" placeholder="제목 / 슬러그 / 태그 검색..." class="search-input">
+
+        <input type="search" id="postSearchInput" placeholder="검색 (제목, 슬러그, 카테고리, 태그)" class="search-input" aria-label="포스트 검색">
+
+        <div class="sidebar-tabs" role="tablist" aria-label="분류 방식">
+          <button type="button" class="sidebar-tab active" data-mode="posts" role="tab" aria-selected="true">전체</button>
+          <button type="button" class="sidebar-tab" data-mode="categories" role="tab" aria-selected="false">폴더</button>
+          <button type="button" class="sidebar-tab" data-mode="tags" role="tab" aria-selected="false">태그</button>
         </div>
       </div>
+
+      <div class="sidebar-tag-bar" id="sidebarTagBar" style="display: none;"></div>
+
       <div class="post-list-wrap" id="postList">
-        <div class="loading-placeholder">목록 불러오는 중...</div>
+        <div class="empty-placeholder">불러오는 중...</div>
       </div>
     </aside>
 
-    <!-- Center/Right Editor & Preview -->
+    <!-- Main Editor Pane -->
     <main class="editor-main-pane">
-      <!-- Minimalist Metadata Strip -->
+      <!-- Metadata Strip -->
       <section class="metadata-strip">
-        <div class="meta-row-title">
-          <input type="text" id="postTitleInput" placeholder="게시글 제목을 입력하세요" class="title-input">
-        </div>
+        <input type="text" id="postTitleInput" placeholder="제목" class="title-input" aria-label="제목">
+
         <div class="meta-row-details">
-          <div class="meta-field">
-            <span class="field-icon">📁</span>
-            <input type="text" id="postCategoryInput" placeholder="단일 카테고리 (예: 분산 시스템)" class="meta-input">
+          <label class="meta-field">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <input type="text" id="postCategoryInput" list="categorySuggestions" placeholder="카테고리" class="meta-input" aria-label="카테고리">
+            <datalist id="categorySuggestions"></datalist>
+          </label>
+
+          <label class="meta-field flex-2">
+            <span class="meta-hash" aria-hidden="true">#</span>
+            <input type="text" id="postTagsInput" placeholder="태그 (쉼표로 구분)" class="meta-input" aria-label="태그">
+          </label>
+
+          <button type="button" class="meta-toggle-btn" id="metaDrawerBtn" aria-expanded="false">설정</button>
+          <button type="button" class="meta-toggle-btn" id="assetsDrawerBtn" aria-expanded="false">
+            파일 <span id="assetCount">0</span>
+          </button>
+        </div>
+
+        <!-- Collapsible Settings Panel -->
+        <div class="drawer-panel" id="metaDrawer" style="display: none;">
+          <div class="drawer-grid">
+            <label class="drawer-field">
+              <span>작성일</span>
+              <input type="text" id="postDateInput" class="drawer-input" placeholder="2026-12-19T12:00:00+09:00">
+            </label>
+            <label class="drawer-field flex-2">
+              <span>요약 (description)</span>
+              <input type="text" id="postDescInput" class="drawer-input" placeholder="검색 및 OG 태그에 쓰이는 한 줄 설명">
+            </label>
           </div>
-          <div class="meta-field flex-2">
-            <span class="field-icon">🏷</span>
-            <input type="text" id="postTagsInput" placeholder="태그 (쉼표로 구분: LaTeX, 알고리즘)" class="meta-input">
+          <div class="drawer-flags">
+            <label class="flag-check"><input type="checkbox" id="postMathCheck" checked> KaTeX 수식</label>
+            <label class="flag-check"><input type="checkbox" id="postMermaidCheck"> Mermaid 다이어그램</label>
+            <button type="button" class="text-danger-btn" id="deleteLangBtn" style="display: none;">현재 언어 파일 삭제</button>
           </div>
+        </div>
+
+        <!-- Collapsible Assets Panel -->
+        <div class="drawer-panel" id="assetsDrawer" style="display: none;">
+          <div class="assets-toolbar">
+            <span class="assets-hint">포스트 폴더 내 첨부 파일</span>
+            <button type="button" class="btn btn-subtle btn-xs" id="drawerUploadBtn">파일 추가</button>
+          </div>
+          <div class="assets-grid" id="assetsGrid"></div>
         </div>
       </section>
 
-      <!-- Clean Markdown Toolbar -->
-      <nav class="editor-toolbar" aria-label="에디터 도구 모음">
-        <div class="toolbar-group">
-          <button type="button" class="tb-btn" data-action="h2" title="제목 2 (H2)">H2</button>
-          <button type="button" class="tb-btn" data-action="h3" title="제목 3 (H3)">H3</button>
+      <!-- Toolbar -->
+      <nav class="editor-toolbar" aria-label="편집 도구">
+        <div class="toolbar-scroll">
+          <div class="toolbar-group">
+            <button type="button" class="tb-btn" data-action="h2" title="제목 2">H2</button>
+            <button type="button" class="tb-btn" data-action="h3" title="제목 3">H3</button>
+            <span class="tb-sep"></span>
+            <button type="button" class="tb-btn" data-action="bold" title="굵게 (Ctrl+B)"><strong>B</strong></button>
+            <button type="button" class="tb-btn" data-action="italic" title="기울임 (Ctrl+I)"><em>I</em></button>
+            <button type="button" class="tb-btn" data-action="strike" title="취소선"><s>S</s></button>
+            <button type="button" class="tb-btn" data-action="inline-code" title="인라인 코드">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+            </button>
+            <span class="tb-sep"></span>
+            <button type="button" class="tb-btn" data-action="quote" title="인용">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"></path><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"></path></svg>
+            </button>
+            <button type="button" class="tb-btn" data-action="ul" title="목록">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+            </button>
+            <button type="button" class="tb-btn" data-action="ol" title="번호 목록">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="10" y1="6" x2="21" y2="6"></line><line x1="10" y1="12" x2="21" y2="12"></line><line x1="10" y1="18" x2="21" y2="18"></line><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>
+            </button>
+            <button type="button" class="tb-btn" data-action="task" title="체크리스트">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            </button>
+            <button type="button" class="tb-btn" data-action="table" title="표">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="12" y1="3" x2="12" y2="21"></line></svg>
+            </button>
+            <button type="button" class="tb-btn" data-action="link" title="링크 (Ctrl+K)">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+            </button>
+            <button type="button" class="tb-btn" data-action="image" id="uploadImageBtn" title="이미지 업로드">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            </button>
+            <input type="file" id="imageFileInput" style="display: none;" multiple>
+          </div>
+
           <span class="tb-sep"></span>
-          <button type="button" class="tb-btn" data-action="bold" title="굵게 (Ctrl+B)"><strong>B</strong></button>
-          <button type="button" class="tb-btn" data-action="italic" title="기울임 (Ctrl+I)"><em>I</em></button>
-          <button type="button" class="tb-btn" data-action="quote" title="인용문">&rdquo;</button>
-          <button type="button" class="tb-btn" data-action="code" title="코드 블록">&lt;/&gt;</button>
-          <button type="button" class="tb-btn" data-action="ul" title="글머리 기호">• 목록</button>
-          <button type="button" class="tb-btn" data-action="table" title="표(Table) 삽입">⊞ 표</button>
-          <button type="button" class="tb-btn" data-action="link" title="링크 삽입">🔗 링크</button>
-          <button type="button" class="tb-btn" data-action="image" id="uploadImageBtn" title="이미지 업로드">🖼 이미지</button>
-          <input type="file" id="imageFileInput" accept="image/*" style="display: none;">
+
+          <div class="toolbar-group">
+            <div class="tb-dropdown">
+              <button type="button" class="tb-btn tb-btn-accent" id="codeMenuBtn" aria-expanded="false">코드 블록</button>
+              <div class="tb-menu" id="codeMenu">
+                <button type="button" class="tb-menu-item" data-code-lang="python">Python</button>
+                <button type="button" class="tb-menu-item" data-code-lang="typescript">TypeScript</button>
+                <button type="button" class="tb-menu-item" data-code-lang="javascript">JavaScript</button>
+                <button type="button" class="tb-menu-item" data-code-lang="go">Go</button>
+                <button type="button" class="tb-menu-item" data-code-lang="rust">Rust</button>
+                <button type="button" class="tb-menu-item" data-code-lang="cpp">C++</button>
+                <button type="button" class="tb-menu-item" data-code-lang="bash">Bash</button>
+                <button type="button" class="tb-menu-item" data-code-lang="sql">SQL</button>
+                <button type="button" class="tb-menu-item" data-code-lang="yaml">YAML</button>
+                <button type="button" class="tb-menu-item" data-code-lang="json">JSON</button>
+                <button type="button" class="tb-menu-item" data-code-lang="html">HTML</button>
+                <button type="button" class="tb-menu-item" data-code-lang="css">CSS</button>
+                <button type="button" class="tb-menu-item" data-code-lang="diff">Diff</button>
+                <button type="button" class="tb-menu-item" data-code-lang="text">Plain text</button>
+              </div>
+            </div>
+
+            <button type="button" class="tb-btn tb-btn-accent" id="quickMathBtn" title="블록 수식">수식</button>
+            <button type="button" class="tb-btn tb-btn-accent" id="quickMermaidBtn" title="Mermaid 다이어그램">다이어그램</button>
+
+            <div class="tb-dropdown">
+              <button type="button" class="tb-btn tb-btn-accent" id="calloutMenuBtn" aria-expanded="false">콜아웃</button>
+              <div class="tb-menu" id="calloutMenu">
+                <button type="button" class="tb-menu-item" data-callout="note">Note</button>
+                <button type="button" class="tb-menu-item" data-callout="tip">Tip</button>
+                <button type="button" class="tb-menu-item" data-callout="warning">Warning</button>
+                <button type="button" class="tb-menu-item" data-callout="theorem">Theorem</button>
+                <button type="button" class="tb-menu-item" data-callout="definition">Definition</button>
+                <button type="button" class="tb-menu-item" data-callout="proof">Proof</button>
+              </div>
+            </div>
+
+            <button type="button" class="tb-btn tb-btn-accent" id="quickTabsBtn" title="탭 블록">탭</button>
+            <button type="button" class="tb-btn tb-btn-accent" id="quickSvgBtn" title="인라인 SVG">SVG</button>
+            <button type="button" class="tb-btn tb-btn-accent" id="quickInteractiveBtn" title="HTML 위젯">위젯</button>
+          </div>
         </div>
 
-        <div class="toolbar-group">
-          <span class="tb-sep"></span>
-          <button type="button" class="tb-btn insert-math-btn" id="quickMathBtn" title="LaTeX 블록 수식 삽입">
-            <span class="tb-symbol">∑</span> 수식 ($$)
-          </button>
-          <button type="button" class="tb-btn insert-mermaid-btn" id="quickMermaidBtn" title="Mermaid 다이어그램 삽입">
-            <span class="tb-symbol">❖</span> 다이어그램
-          </button>
-          <button type="button" class="tb-btn insert-callout-btn" id="quickCalloutBtn" title="정리/팁 콜아웃 박스 삽입">
-            <span class="tb-symbol">💡</span> 콜아웃
-          </button>
-          <span class="tb-sep"></span>
-          <button type="button" class="tb-btn insert-svg-btn" id="quickSvgBtn" title="직접 편집 가능한 인라인 SVG 벡터 다이어그램 삽입">
-            <span class="tb-symbol">📐</span> SVG
-          </button>
-          <button type="button" class="tb-btn insert-interactive-btn" id="quickInteractiveBtn" title="실시간 인터랙티브 HTML 컴포넌트 삽입">
-            <span class="tb-symbol">⚡</span> 인터랙티브
-          </button>
-        </div>
-
-        <div class="toolbar-group toolbar-group-right">
-          <button type="button" class="tb-btn" id="splitViewToggleBtn" title="분할/에디터만/미리보기만 전환">
-            ◫ 분할 뷰
-          </button>
+        <div class="segmented-sm view-mode-seg" role="group" aria-label="편집 화면">
+          <button type="button" class="seg-btn" data-layout="editor">편집</button>
+          <button type="button" class="seg-btn active" data-layout="both">분할</button>
+          <button type="button" class="seg-btn" data-layout="preview">미리보기</button>
         </div>
       </nav>
 
-      <!-- Split Workspace: Editor & Live Preview -->
-      <div class="split-workspace" id="splitWorkspace">
+      <!-- Split Workspace -->
+      <div class="split-workspace" id="splitWorkspace" data-layout="both">
         <div class="split-pane editor-pane" id="editorPane">
-          <textarea id="markdownEditor" class="editor-textarea"
-            placeholder="여기에 마크다운 본문을 작성하세요... (이미지 파일을 붙여넣거나 드래그 앤 드롭할 수 있습니다)" spellcheck="false"></textarea>
+          <div class="editor-surface" id="editorSurface">
+            <div class="line-gutter" id="lineGutter" aria-hidden="true">1</div>
+            <textarea id="markdownEditor" class="editor-textarea" placeholder="마크다운 작성 (이미지 드래그 또는 붙여넣기 가능)" spellcheck="false" wrap="soft"></textarea>
+          </div>
+          <div class="drop-overlay" id="dropOverlay">여기에 파일을 놓아 업로드</div>
         </div>
 
+        <div class="split-divider" id="splitDivider" role="separator" aria-orientation="vertical" title="드래그하여 너비 조절 (더블클릭 초기화)"></div>
+
         <div class="split-pane preview-pane" id="previewPane">
-          <div class="preview-header">
-            <span class="preview-title">실시간 미리보기</span>
-            <span class="preview-badge">Live Preview</span>
-          </div>
-          <div class="preview-content markdown-body" id="livePreview">
-            <p class="preview-placeholder">본문을 작성하면 실시간 렌더링 결과가 여기에 표시됩니다.</p>
+          <div class="preview-scroll" id="previewScroll">
+            <article class="preview-content" id="livePreview">
+              <p class="preview-placeholder">미리보기</p>
+            </article>
           </div>
         </div>
       </div>
+
+      <!-- Status Bar -->
+      <footer class="status-bar">
+        <div class="status-left">
+          <span id="cursorPos">Ln 1, Col 1</span>
+          <span class="status-sep">·</span>
+          <span id="charCount">0자</span>
+          <span class="status-sep">·</span>
+          <span id="wordCount">0단어</span>
+          <span class="status-sep">·</span>
+          <span id="readTime">1분</span>
+          <span class="status-sep file-path-sep">·</span>
+          <span class="file-path" id="filePathDisplay"></span>
+        </div>
+        <div class="status-right">
+          <button type="button" class="status-toggle active" id="wrapToggleBtn">줄 바꿈</button>
+          <button type="button" class="status-toggle active" id="gutterToggleBtn">줄 번호</button>
+          <button type="button" class="status-toggle active" id="syncScrollBtn">스크롤 동기화</button>
+          <span class="status-encoding">UTF-8</span>
+        </div>
+      </footer>
     </main>
   </div>
 
-  <!-- New Post Minimal Modal Dialog -->
+  <!-- New Post Modal -->
   <div class="modal-overlay" id="newPostModal" role="dialog" aria-modal="true" aria-labelledby="newPostModalTitle">
     <div class="modal-box">
       <div class="modal-header">
-        <h3 id="newPostModalTitle">새 글 작성</h3>
+        <h3 id="newPostModalTitle">새 글</h3>
         <button type="button" class="modal-close-btn" aria-label="닫기">&times;</button>
       </div>
       <div class="modal-body">
         <div class="modal-field">
-          <label for="newPostSlug">슬러그 (영문, 숫자, 하이픈) <span class="req">*</span></label>
-          <input type="text" id="newPostSlug" placeholder="예: quantum-algorithms" class="modal-input" required>
-          <span class="modal-hint">content/posts/{slug}/ 폴더가 생성됩니다.</span>
+          <label for="newPostTitle">제목</label>
+          <input type="text" id="newPostTitle" placeholder="제목" class="modal-input">
         </div>
         <div class="modal-field">
-          <label for="newPostTitle">제목 <span class="req">*</span></label>
-          <input type="text" id="newPostTitle" placeholder="게시글 제목" class="modal-input" required>
+          <label for="newPostSlug">슬러그 (영문, 숫자, 하이픈)</label>
+          <input type="text" id="newPostSlug" placeholder="my-post" class="modal-input mono">
+          <span class="modal-hint" id="newPostSlugHint">content/posts/{slug}/</span>
         </div>
         <div class="modal-field">
-          <label for="newPostCategory">카테고리 (단일)</label>
-          <input type="text" id="newPostCategory" placeholder="예: 분산 시스템" class="modal-input">
+          <label for="newPostCategory">카테고리</label>
+          <input type="text" id="newPostCategory" list="categorySuggestions" placeholder="선택 사항" class="modal-input">
         </div>
         <div class="modal-field">
-          <label for="newPostLang">작성 언어</label>
-          <select id="newPostLang" class="modal-input modal-select">
+          <label for="newPostLang">언어</label>
+          <select id="newPostLang" class="modal-input">
             <option value="ko" selected>한국어 (index.md)</option>
             <option value="en">English (index.en.md)</option>
           </select>
         </div>
+        <p class="modal-error" id="newPostError" style="display: none;"></p>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-subtle modal-cancel-btn">취소</button>
-        <button type="button" class="btn btn-primary" id="submitNewPostBtn">생성하기</button>
+        <button type="button" class="btn btn-primary" id="submitNewPostBtn">생성</button>
       </div>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div class="toast-bar" id="toastBar" role="alert" aria-live="assertive"></div>
+  <!-- Confirm Modal -->
+  <div class="modal-overlay" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-box modal-box-sm">
+      <div class="modal-header">
+        <h3 id="confirmModalTitle">확인</h3>
+        <button type="button" class="modal-close-btn" id="confirmCloseBtn" aria-label="닫기">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-message" id="confirmMessage"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-subtle" id="confirmCancelBtn">취소</button>
+        <button type="button" class="btn btn-primary" id="confirmOkBtn">확인</button>
+      </div>
+    </div>
+  </div>
 
-  <script src="editor.js"></script>
+  <div class="toast-bar" id="toastBar" role="alert" aria-live="polite"></div>
 </body>
 
 </html>

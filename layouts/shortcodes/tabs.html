@@ -1,8 +1,4 @@
-{{- $id := printf "tabs-%d" (now.UnixNano) -}}
-<div class="tabs-container" id="{{ $id }}">
-  <div class="tabs-header">
-    {{/* Tab buttons rendered dynamically by blog.js from .tab-pane elements */}}
-  </div>
+<div class="tabs-container" data-tabs-index="{{ .Ordinal }}">
   <div class="tabs-content">
     {{ .Inner }}
   </div>

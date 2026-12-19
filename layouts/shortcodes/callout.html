@@ -1,34 +1,42 @@
 {{- $type := .Get "type" | default (.Get 0 | default "note") -}}
 {{- $title := .Get "title" | default (.Get 1) -}}
-{{- $icon := "ℹ" -}}
+{{- $defaultTitle := "Note" -}}
 
 {{- if eq $type "theorem" -}}
-  {{- $icon = "📐" -}}
-  {{- if not $title }}{{ $title = "Theorem" }}{{ end -}}
+  {{- $defaultTitle = "Theorem" -}}
 {{- else if eq $type "definition" -}}
-  {{- $icon = "📖" -}}
-  {{- if not $title }}{{ $title = "Definition" }}{{ end -}}
+  {{- $defaultTitle = "Definition" -}}
 {{- else if eq $type "proof" -}}
-  {{- $icon = "∎" -}}
-  {{- if not $title }}{{ $title = "Proof" }}{{ end -}}
+  {{- $defaultTitle = "Proof" -}}
 {{- else if eq $type "tip" -}}
-  {{- $icon = "💡" -}}
-  {{- if not $title }}{{ $title = "Tip" }}{{ end -}}
+  {{- $defaultTitle = "Tip" -}}
 {{- else if eq $type "warning" -}}
-  {{- $icon = "⚠" -}}
-  {{- if not $title }}{{ $title = "Warning" }}{{ end -}}
+  {{- $defaultTitle = "Warning" -}}
 {{- else -}}
   {{- $type = "note" -}}
-  {{- $icon = "ℹ" -}}
-  {{- if not $title }}{{ $title = "Note" }}{{ end -}}
 {{- end -}}
+{{- if not $title -}}{{- $title = $defaultTitle -}}{{- end -}}
 
 <div class="callout callout--{{ $type }}">
   <div class="callout-header">
-    <span class="callout-icon">{{ $icon }}</span>
+    <span class="callout-icon" aria-hidden="true">
+      {{- if eq $type "theorem" -}}
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 20 2 20"></polygon></svg>
+      {{- else if eq $type "definition" -}}
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+      {{- else if eq $type "proof" -}}
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" stroke="none"><rect x="6" y="6" width="12" height="12" rx="1"></rect></svg>
+      {{- else if eq $type "tip" -}}
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+      {{- else if eq $type "warning" -}}
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      {{- else -}}
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+      {{- end -}}
+    </span>
     <span class="callout-title">{{ $title }}</span>
   </div>
   <div class="callout-content">
-    {{ .Inner | markdownify }}
+    {{ .Inner | .Page.RenderString (dict "display" "block") }}
   </div>
 </div>

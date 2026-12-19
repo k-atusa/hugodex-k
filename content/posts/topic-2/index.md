@@ -2,7 +2,7 @@
 title: "푸리에 변환과 신호 처리의 수학적 기초"
 date: 2026-11-16T09:15:00+09:00
 draft: false
-category: "신호 처리"
+categories: ["신호 처리"]
 tags: ["수학", "푸리에변환", "신호처리"]
 math: true
 mermaid: false
@@ -41,7 +41,7 @@ $$
 X[k] = \sum_{n=0}^{N-1} x[n] \cdot e^{-i \frac{2\pi}{N} k n}, \quad k = 0, 1, \dots, N-1
 $$
 
-직접 계산 시 $O(N^2)$의 시간 복잡도가 소요되지만, 쿨리-튜키(Cooley-Tukey) 알고리즘을 활용한 고속 푸리에 변환(FFT)을 적용하면 시간 복잡도를 $O(N \log N)$으로 획기적으로 낮출 수 있습니다.
+직접 계산 시 $O(N^2)$이 걸리지만, 쿨리-튜키(Cooley-Tukey) FFT를 사용하면 $O(N \log N)$으로 줄일 수 있습니다.
 
 ```python
 import numpy as np
@@ -64,4 +64,4 @@ $$
 \mathcal{F}\{f * g\} = \mathcal{F}\{f\} \cdot \mathcal{F}\{g\}
 $$
 
-이 정리는 복잡한 필터링 연산을 주파수 영역에서 곱셈을 수행한 후 역변환하는 방식으로 초고속 필터링을 가능하게 만듭니다.
+이 정리를 이용하면 시간 영역의 필터링을 주파수 영역의 곱셈과 역변환으로 바꿔 계산할 수 있습니다.

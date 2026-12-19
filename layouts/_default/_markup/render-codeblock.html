@@ -1,9 +1,22 @@
-<div class="code-block" data-lang="{{ .Type | default "text" }}">
+{{- $lang := .Type | default "text" -}}
+{{- $title := .Attributes.title -}}
+<div class="code-block" data-lang="{{ $lang }}">
   <div class="code-header">
-    <span class="code-lang">{{ .Type | default "text" }}</span>
-    <button type="button" class="copy-code-btn" aria-label="Copy code">
-      <span class="copy-text">Copy</span>
+    <div class="code-header-left">
+      {{ with $title }}
+        <span class="code-title">{{ . }}</span>
+      {{ end }}
+      <span class="code-lang">{{ $lang }}</span>
+    </div>
+    <button type="button" class="copy-code-btn" data-copy-label="{{ i18n "copy_code" | default "Copy" }}" data-copied-label="{{ i18n "copied_code" | default "Copied" }}" aria-label="{{ i18n "copy_code" | default "Copy" }}">
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+      </svg>
+      <span class="copy-text">{{ i18n "copy_code" | default "Copy" }}</span>
     </button>
   </div>
-  {{ transform.HighlightCodeBlock . }}
+  <div class="code-body">
+    {{- transform.HighlightCodeBlock . -}}
+  </div>
 </div>

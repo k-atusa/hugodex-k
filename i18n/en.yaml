@@ -1,21 +1,36 @@
-# English UI Translations (Active Keys Only)
 nav_posts: "Posts"
 nav_categories: "Categories"
 nav_tags: "Tags"
 
-table_of_contents: "Table of Contents"
+all_categories: "All Categories"
+all_tags: "All Tags"
+uncategorized: "Uncategorized"
+
+table_of_contents: "Contents"
 updated_on: "Updated"
 minute: "min"
+post_count_unit: ""
 
 tag_list: "Tags"
 category_list: "Categories"
+tag_search_placeholder: "Filter tags"
+sort_count: "Most posts"
+sort_name: "Name"
 
-prev_post: "Previous Post"
-next_post: "Next Post"
+prev_post: "Previous"
+next_post: "Next"
 no_posts: "No posts found."
+no_categories: "No categories found."
+no_tags: "No tags found."
+loading_more: "Loading..."
+back_to_top: "Top"
 
-hidden_badge: "Hidden"
+hidden_badge: "Private"
 
+copy_code: "Copy"
+copied_code: "Copied"
+
+view_switcher_label: "View mode"
 view_list: "List"
 view_large: "Large"
 view_small: "Small"

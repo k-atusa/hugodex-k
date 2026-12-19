@@ -2,7 +2,7 @@
 title: "분산 합의 알고리즘과 Raft 아키텍처"
 date: 2026-11-17T14:30:00+09:00
 draft: false
-category: "분산 시스템"
+categories: ["분산 시스템"]
 tags: ["분산시스템", "합의알고리즘", "Raft"]
 math: true
 mermaid: true
@@ -78,4 +78,4 @@ sequenceDiagram
     L-->>C: 쓰기 성공 응답 (200 OK)
 ```
 
-이와 같이 Raft는 Paxos에 비해 상태 머신 구조를 직관적으로 설계하여 엔지니어링 구현과 디버깅 난이도를 획기적으로 낮추었습니다.
+Raft는 Paxos보다 상태 구조를 단순화해 구현과 디버깅 부담을 줄인 합의 알고리즘입니다.

@@ -1,4 +1,4 @@
-{{- $id := .Get "id" | default (printf "interactive-%d" (now.UnixNano)) -}}
+{{- $id := .Get "id" | default (printf "interactive-%d" .Ordinal) -}}
 {{- $height := .Get "height" -}}
 {{- $title := .Get "title" -}}
 
@@ -6,7 +6,7 @@
   {{ with $title }}
     <div class="interactive-caption">{{ . }}</div>
   {{ end }}
-  <div class="interactive-body" {{ with $height }}style="min-height: {{ . }};"{{ end }}>
+  <div class="interactive-body"{{ with $height }} style="min-height: {{ . }};"{{ end }}>
     {{ .Inner | safeHTML }}
   </div>
 </div>

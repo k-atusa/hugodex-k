@@ -1,0 +1,66 @@
+{{ define "main" }}
+{{- $currentName := .Data.Term -}}
+{{- $pages := .Pages.ByDate.Reverse -}}
+{{- $paginator := .Paginate $pages 30 -}}
+
+<div class="categories-layout">
+  <header class="list-header">
+    <div class="breadcrumb">
+      <a href="{{ "categories/" | relLangURL }}">{{ i18n "nav_categories" }}</a>
+      <span class="breadcrumb-sep">/</span>
+      <span>{{ .Title }}</span>
+    </div>
+    <div class="list-title-row">
+      <h1 class="list-title folder-title">
+        <svg class="icon-folder" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span>{{ .Title }}</span>
+      </h1>
+      <span class="header-count">{{ len $pages }}{{ i18n "post_count_unit" }}</span>
+    </div>
+  </header>
+
+  {{ with site.Taxonomies.categories.Alphabetical }}
+    <nav class="folder-rail" aria-label="{{ i18n "category_list" }}">
+      <a href="{{ "categories/" | relLangURL }}" class="folder-chip">{{ i18n "all_categories" | default "All" }}</a>
+      {{ range . }}
+        {{- $isActive := eq .Page.RelPermalink $.RelPermalink -}}
+        <a href="{{ .Page.RelPermalink }}" class="folder-chip{{ if $isActive }} active{{ end }}"{{ if $isActive }} aria-current="page"{{ end }}>
+          <svg class="icon-folder" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>{{ .Page.LinkTitle }}</span>
+          <span class="chip-count">{{ .Count }}</span>
+        </a>
+      {{ end }}
+    </nav>
+  {{ end }}
+
+  <div class="list-toolbar">
+    <span class="list-count"></span>
+    {{ partial "view-switcher.html" . }}
+  </div>
+
+  <div class="posts-stream" id="postsStream" data-view="list">
+    {{ range $paginator.Pages }}
+      {{ partial "post-card.html" . }}
+    {{ else }}
+      <p class="empty-text">{{ i18n "no_posts" }}</p>
+    {{ end }}
+  </div>
+
+  {{ with $paginator.Next }}
+    <div id="infiniteScrollTrigger" data-next-url="{{ .URL }}"></div>
+    <div id="infiniteScrollLoader" class="infinite-loader">
+      <span class="loader-text">{{ i18n "loading_more" | default "Loading..." }}</span>
+    </div>
+  {{ end }}
+
+  <noscript>
+    <div class="pagination-fallback">
+      {{ template "_internal/pagination.html" . }}
+    </div>
+  </noscript>
+</div>
+{{ end }}

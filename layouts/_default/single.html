@@ -1,32 +1,36 @@
 {{ define "main" }}
-{{ $category := "" }}
-{{ with .Params.category }}
-  {{ $category = . }}
-{{ else }}
-  {{ with .Params.categories }}
-    {{ if reflect.IsSlice . }}
-      {{ $category = index . 0 }}
-    {{ else }}
-      {{ $category = . }}
-    {{ end }}
-  {{ end }}
-{{ end }}
+{{- $catTerms := .GetTerms "categories" -}}
+{{- $catName := "" -}}
+{{- $catUrl := "" -}}
+{{- if gt (len $catTerms) 0 -}}
+  {{- $cat := index $catTerms 0 -}}
+  {{- $catName = $cat.LinkTitle -}}
+  {{- $catUrl = $cat.RelPermalink -}}
+{{- else -}}
+  {{- with .Params.category -}}
+    {{- $catName = . -}}
+    {{- $catUrl = printf "categories/%s/" (. | urlize) | relLangURL -}}
+  {{- end -}}
+{{- end -}}
+{{- $hasToc := and .TableOfContents (gt (len (findRE "<li" .TableOfContents)) 0) -}}
 
-<article class="post-single">
-  {{/* Post Header */}}
+<article class="post-single{{ if $hasToc }} has-toc{{ end }}">
   <header class="post-header">
     <div class="post-meta-top">
       <time datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}" class="post-date">
         {{ .Date.Format "2006-01-02" }}
       </time>
-      {{ if $category }}
+      {{ if $catName }}
         <span class="meta-sep">/</span>
-        <a href="{{ printf "categories/%s/" ($category | urlize) | relLangURL }}" class="post-category">
-          📁 {{ $category }}
+        <a href="{{ $catUrl }}" class="post-category">
+          <svg class="icon-folder" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>{{ $catName }}</span>
         </a>
       {{ end }}
       {{ if .Draft }}
-        <span class="visibility-badge hidden">{{ i18n "hidden_badge" | default "비공개" }}</span>
+        <span class="visibility-badge hidden">{{ i18n "hidden_badge" | default "Private" }}</span>
       {{ end }}
     </div>
 
@@ -34,43 +38,58 @@
 
     <div class="post-meta-sub">
       <span class="post-reading-time">{{ .ReadingTime }}{{ i18n "minute" }}</span>
-      {{ if ne .Date .Lastmod }}
+      {{ if ne (.Date.Format "2006-01-02") (.Lastmod.Format "2006-01-02") }}
         <span class="meta-sep">&middot;</span>
         <span class="post-lastmod">{{ i18n "updated_on" }}: {{ .Lastmod.Format "2006-01-02" }}</span>
       {{ end }}
     </div>
   </header>
 
-  {{/* Post Body & TOC */}}
-  <div class="post-body">
-    <div class="post-content-wrap">
-      <div class="markdown-content">
-        {{ .Content }}
-      </div>
+  <div class="post-content-wrap">
+    {{ if $hasToc }}
+      <details class="toc-inline" open>
+        <summary class="toc-title">{{ i18n "table_of_contents" }}</summary>
+        <div class="toc-content">
+          {{ .TableOfContents }}
+        </div>
+      </details>
+    {{ end }}
 
-      {{ if .TableOfContents }}
-        <aside class="toc-sidebar">
-          <nav class="post-toc">
-            <div class="toc-title">{{ i18n "table_of_contents" }}</div>
-            <div class="toc-content">
-              {{ .TableOfContents }}
-            </div>
-          </nav>
-        </aside>
-      {{ end }}
+    <div class="markdown-content">
+      {{ .Content }}
     </div>
+
+    {{ if $hasToc }}
+      <aside class="toc-sidebar" aria-label="{{ i18n "table_of_contents" }}">
+        <nav class="post-toc">
+          <div class="toc-title">{{ i18n "table_of_contents" }}</div>
+          <div class="toc-content">
+            {{ .TableOfContents }}
+          </div>
+        </nav>
+      </aside>
+    {{ end }}
   </div>
 
-  {{/* Post Footer */}}
   <footer class="post-footer">
-    {{ with .Params.tags }}
+    {{- $tagTerms := .GetTerms "tags" -}}
+    {{- if gt (len $tagTerms) 0 -}}
       <div class="post-tags">
-        <span class="tags-label">Tags:</span>
-        {{ range . }}
-          <a href="{{ printf "tags/%s/" (. | urlize) | relLangURL }}" class="tag-item">#{{ . }}</a>
+        <span class="tags-label">{{ i18n "tag_list" }}</span>
+        {{ range $tagTerms }}
+          <a href="{{ .RelPermalink }}" class="tag-pill tag-pill--sm">#{{ .LinkTitle }}</a>
         {{ end }}
       </div>
-    {{ end }}
+    {{- else -}}
+      {{- with .Params.tags -}}
+        <div class="post-tags">
+          <span class="tags-label">{{ i18n "tag_list" }}</span>
+          {{ range . }}
+            <a href="{{ printf "tags/%s/" (. | urlize) | relLangURL }}" class="tag-pill tag-pill--sm">#{{ . }}</a>
+          {{ end }}
+        </div>
+      {{- end -}}
+    {{- end -}}
 
     <nav class="post-nav">
       {{ with .PrevInSection }}

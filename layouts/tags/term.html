@@ -1,0 +1,57 @@
+{{ define "main" }}
+{{- $pages := .Pages.ByDate.Reverse -}}
+{{- $paginator := .Paginate $pages 30 -}}
+
+<div class="tags-layout">
+  <header class="list-header">
+    <div class="breadcrumb">
+      <a href="{{ "tags/" | relLangURL }}">{{ i18n "nav_tags" }}</a>
+      <span class="breadcrumb-sep">/</span>
+      <span>#{{ .Title }}</span>
+    </div>
+    <div class="list-title-row">
+      <h1 class="list-title">#{{ .Title }}</h1>
+      <span class="header-count">{{ len $pages }}{{ i18n "post_count_unit" }}</span>
+    </div>
+  </header>
+
+  {{ with site.Taxonomies.tags.ByCount }}
+    <nav class="tag-cloud tag-cloud--compact" aria-label="{{ i18n "tag_list" }}">
+      <a href="{{ "tags/" | relLangURL }}" class="tag-pill">{{ i18n "all_tags" | default "All" }}</a>
+      {{ range . }}
+        {{- $isActive := eq .Page.RelPermalink $.RelPermalink -}}
+        <a href="{{ .Page.RelPermalink }}" class="tag-pill{{ if $isActive }} active{{ end }}"{{ if $isActive }} aria-current="page"{{ end }}>
+          <span class="tag-hash">#</span><span class="tag-pill-name">{{ .Page.LinkTitle }}</span>
+          <span class="chip-count">{{ .Count }}</span>
+        </a>
+      {{ end }}
+    </nav>
+  {{ end }}
+
+  <div class="list-toolbar">
+    <span class="list-count"></span>
+    {{ partial "view-switcher.html" . }}
+  </div>
+
+  <div class="posts-stream" id="postsStream" data-view="list">
+    {{ range $paginator.Pages }}
+      {{ partial "post-card.html" . }}
+    {{ else }}
+      <p class="empty-text">{{ i18n "no_posts" }}</p>
+    {{ end }}
+  </div>
+
+  {{ with $paginator.Next }}
+    <div id="infiniteScrollTrigger" data-next-url="{{ .URL }}"></div>
+    <div id="infiniteScrollLoader" class="infinite-loader">
+      <span class="loader-text">{{ i18n "loading_more" | default "Loading..." }}</span>
+    </div>
+  {{ end }}
+
+  <noscript>
+    <div class="pagination-fallback">
+      {{ template "_internal/pagination.html" . }}
+    </div>
+  </noscript>
+</div>
+{{ end }}

@@ -1,20 +1,20 @@
 ---
-title: "hugodex-k 모든 기능 종합 쇼케이스 (Full Test Suite)"
+title: "기능 테스트"
 date: 2026-11-18T10:00:00+09:00
 draft: false
-category: "쇼케이스"
+categories: ["쇼케이스"]
 tags: ["LaTeX", "KaTeX", "Mermaid", "Chroma", "쇼케이스"]
 math: true
 mermaid: true
 ---
 
-`hugodex-k` 블로그 엔진의 모든 렌더링 파이프라인(KaTeX 수학 수식, Mermaid 다이어그램, 직접 편집 가능한 인라인 SVG, 실시간 인터랙티브 HTML 컴포넌트, 반응형 이미지, 코드 블록, 콜아웃, 표, 탭)을 포괄하는 종합 검증 페이지입니다.
+`hugodex-k`에서 지원하는 렌더링 요소(KaTeX, Mermaid, 인라인 SVG, HTML 위젯, 이미지, 코드 블록, 콜아웃, 표, 탭)를 확인하는 문서입니다.
 
 ---
 
-## 1. 이미지 및 썸네일 검증
+## 1. 이미지 및 썸네일
 
-포스트 폴더에 동봉된 `image.jpg`는 글 목록에서 **256x256 고효율 썸네일**로 변환되어 빠른 로딩을 지원하며, 본문에서는 아래와 같이 고화질 원본 이미지로 렌더링됩니다.
+포스트 폴더의 `image.jpg`는 목록에서 `512x320` WebP 썸네일로 축소되고, 본문에는 원본이 표시됩니다.
 
 ![테스트 이미지](image.jpg)
 
@@ -23,13 +23,13 @@ mermaid: true
 ## 2. LaTeX 수식 (KaTeX)
 
 ### 2.1 인라인 수식
-본문 흐름 속에 자연스럽게 렌더링되는 인라인 수식입니다:
+본문 안에 들어가는 인라인 수식 예시:
 - 오일러 공식: $e^{i\pi} + 1 = 0$
 - 극한: $\lim_{x \to 0} \frac{\sin x}{x} = 1$
-- 주요 기호: $\forall x \in \mathbb{R}$, $\exists \epsilon > 0$, $\alpha, \beta, \gamma, \delta, \lambda, \mu, \sigma, \omega, \Omega, \Delta$
+- 기호: $\forall x \in \mathbb{R}$, $\exists \epsilon > 0$, $\alpha, \beta, \gamma, \delta, \lambda, \mu, \sigma, \omega, \Omega, \Delta$
 
-### 2.2 디스플레이 블록 수식 및 모바일 반응형
-모바일 화면에서도 수식이 바깥으로 넘치지 않고 가로 터치 스크롤됩니다.
+### 2.2 블록 수식
+폭이 넓은 수식은 모바일 화면에서 가로 스크롤됩니다.
 
 가우스 적분(Gaussian Integral):
 $$
@@ -90,9 +90,9 @@ sequenceDiagram
 
 ---
 
-## 4. 직접 편집 가능한 인라인 SVG 벡터 다이어그램
+## 4. 인라인 SVG
 
-Mermaid 같은 생성형 다이어그램 외에도 마크다운 본문에 직접 `<svg>` 코드를 삽입하여 커스텀 벡터 일러스트레이션을 정밀하게 제어할 수 있습니다. 반응형 `viewBox` 속성을 통해 모바일 화면에서도 깨짐 없이 완벽하게 자동 스케일링됩니다.
+마크다운 본문에 `<svg>`를 직접 넣어 벡터 도식을 그릴 수 있습니다. `viewBox`를 지정하면 화면 크기에 맞춰 축소됩니다.
 
 <svg viewBox="0 0 540 120" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width: 100%; height: auto; margin: 1.5rem auto; display: block;">
   <rect x="10" y="25" width="140" height="70" rx="8" fill="var(--bg-secondary, #f8fafc)" stroke="var(--border-color, #cbd5e1)" stroke-width="2"/>
@@ -113,12 +113,12 @@ Mermaid 같은 생성형 다이어그램 외에도 마크다운 본문에 직접
 
 ---
 
-## 5. 실시간 인터랙티브 인라인 HTML 컴포넌트
+## 5. 인터랙티브 HTML 위젯
 
-Hugo Goldmark의 `unsafe: true` 설정과 블로그의 독립 샌드박스 스타일 덕분에 본문 내에 HTML5 `<canvas>`, `<input type="range">`, `<button>`, `<script>`를 직접 배치할 수 있습니다. 웹 에디터 프리뷰와 최종 배포 블로그 양쪽 모두에서 실시간 조작이 동작합니다:
+Goldmark의 `unsafe: true` 설정으로 본문에 `<canvas>`, `<input>`, `<script>` 등을 직접 배치할 수 있습니다.
 
 <div class="interactive-widget">
-  <div style="font-weight: 700; margin-bottom: 0.5rem; font-size: 0.95rem;">⚡ 실시간 사인파 진폭 시뮬레이터</div>
+  <div style="font-weight: 600; margin-bottom: 0.5rem; font-size: 0.9rem;">사인파 진폭</div>
   <div style="display: flex; gap: 0.75rem; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap;">
     <label for="sineAmpRange" style="font-size: 0.85rem; font-weight: 500;">진폭 조절:</label>
     <input type="range" id="sineAmpRange" min="10" max="90" value="45" style="cursor: pointer;">
@@ -158,13 +158,12 @@ Hugo Goldmark의 `unsafe: true` 설정과 블로그의 독립 샌드박스 스�
 
 ---
 
-## 6. 코드 하이라이팅 (Chroma)
+## 6. 코드 블록 (Chroma)
 
-우측 상단 복사 버튼을 통해 클립보드로 소스코드를 손쉽게 복사할 수 있습니다.
+우측 상단 버튼으로 코드를 복사할 수 있습니다.
 
 ```python
 def quicksort(arr: list[int]) -> list[int]:
-    """간결하고 안전한 퀵 정렬 구현."""
     if len(arr) <= 1:
         return arr
     pivot = arr[len(arr) // 2]
@@ -178,7 +177,7 @@ print(quicksort([3, 6, 8, 10, 1, 2, 1]))
 
 ---
 
-## 7. 학술 콜아웃 (Callouts)
+## 7. 콜아웃
 
 {{< callout type="theorem" title="피타고라스 정리" >}}
 직각삼각형에서 빗변의 길이의 제곱은 다른 두 변의 길이의 제곱의 합과 같다:
@@ -187,24 +186,24 @@ a^2 + b^2 = c^2
 $$
 {{< /callout >}}
 
-{{< callout type="tip" title="효율적인 글 작성 팁" >}}
-포스트 폴더에 이미지를 추가하면 Hugo가 첫 번째 이미지를 찾아 `256x256` 썸네일로 자동 생성합니다.
+{{< callout type="tip" title="이미지 썸네일" >}}
+포스트 폴더에 이미지를 넣으면 첫 번째 이미지를 기준으로 `512x320` 썸네일이 생성됩니다.
 {{< /callout >}}
 
-{{< callout type="warning" title="주의 사항" >}}
-모바일 기기에서 수식이 잘리지 않도록 긴 수식은 단락 대신 `$$...$$` 블록으로 작성하는 것을 권장합니다.
+{{< callout type="warning" title="주의" >}}
+긴 수식은 모바일 가독성을 위해 인라인 대신 `$$...$$` 블록으로 작성하세요.
 {{< /callout >}}
 
 ---
 
-## 8. 표 (Table)
+## 8. 표
 
-| 구성 요소 | 기술 스택 | 설명 |
+| 구성 요소 | 기술 | 설명 |
 | :--- | :--- | :--- |
-| 정적 사이트 엔진 | Hugo Extended 0.139 | 고속 정적 빌드 및 이미지 파이프라인 |
-| 수학 렌더러 | KaTeX | 로컬 번들 기반 고속 수식 렌더링 |
-| 다이어그램 | Mermaid.js / Inline SVG | 텍스트 기반 다이어그램 및 커스텀 벡터 그래픽 |
-| 로컬 개발 서버 | Python 3 (dev.py) | 외부 의존성 없는 표준 라이브러리 서버 |
+| 정적 사이트 생성기 | Hugo Extended 0.139 | 빌드 및 이미지 처리 |
+| 수식 | KaTeX | 로컬 번들 수식 렌더링 |
+| 다이어그램 | Mermaid / SVG | 텍스트 기반 다이어그램 및 벡터 그래픽 |
+| 로컬 서버 | Python 3 (`dev.py`) | 표준 라이브러리 기반 편집 서버 |
 
 ---
 

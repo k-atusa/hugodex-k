@@ -1,43 +1,60 @@
+{{- $isPosts := or .IsHome (eq .Section "posts") (eq .Type "posts") (eq .Type "post") -}}
+{{- $isCategories := or (eq .Type "categories") (eq .Data.Plural "categories") (eq .Data.Singular "category") -}}
+{{- $isTags := or (eq .Type "tags") (eq .Data.Plural "tags") (eq .Data.Singular "tag") -}}
+{{- if or $isCategories $isTags -}}
+  {{- $isPosts = false -}}
+{{- end -}}
+
 <header class="site-header">
   <div class="header-inner">
     <a href="{{ site.Home.RelPermalink }}" class="site-logo">
       <span class="logo-text">{{ site.Title }}</span>
     </a>
 
-    <nav class="site-nav" id="headerNav">
+    <nav class="site-nav" id="headerNav" aria-label="Main navigation">
       <ul class="nav-list">
-        <li><a href="{{ "posts/" | relLangURL }}" class="nav-link">{{ i18n "nav_posts" }}</a></li>
-        <li><a href="{{ "categories/" | relLangURL }}" class="nav-link">{{ i18n "nav_categories" }}</a></li>
-        <li><a href="{{ "tags/" | relLangURL }}" class="nav-link">{{ i18n "nav_tags" }}</a></li>
+        <li>
+          <a href="{{ site.Home.RelPermalink }}" class="nav-link{{ if $isPosts }} active{{ end }}"{{ if $isPosts }} aria-current="page"{{ end }}>
+            {{ i18n "nav_posts" }}
+          </a>
+        </li>
+        <li>
+          <a href="{{ "categories/" | relLangURL }}" class="nav-link{{ if $isCategories }} active{{ end }}"{{ if $isCategories }} aria-current="page"{{ end }}>
+            {{ i18n "nav_categories" }}
+          </a>
+        </li>
+        <li>
+          <a href="{{ "tags/" | relLangURL }}" class="nav-link{{ if $isTags }} active{{ end }}"{{ if $isTags }} aria-current="page"{{ end }}>
+            {{ i18n "nav_tags" }}
+          </a>
+        </li>
       </ul>
     </nav>
 
     <div class="header-tools">
-      {{/* Language Switcher */}}
       <div class="lang-dropdown">
-        <button class="tool-btn lang-btn" aria-label="Language selection" id="langToggleBtn">
+        <button type="button" class="tool-btn lang-btn" aria-label="Language" aria-expanded="false" id="langToggleBtn">
           <span class="lang-label">{{ .Language.LanguageName }}</span>
         </button>
-        <div class="dropdown-menu" id="langMenu">
+        <div class="dropdown-menu" id="langMenu" role="menu">
           {{ if .IsTranslated }}
             {{ range .AllTranslations }}
-              <a href="{{ .Permalink }}" class="dropdown-item {{ if eq .Lang $.Lang }}active{{ end }}">
+              <a href="{{ .RelPermalink }}" class="dropdown-item{{ if eq .Lang $.Lang }} active{{ end }}" role="menuitem">
                 {{ .Language.LanguageName }}
               </a>
             {{ end }}
           {{ else }}
-            {{ range site.Languages }}
-              <a href="{{ (site.GetPage (printf "/%s" .Lang)).RelPermalink | default (relURL .) }}" class="dropdown-item {{ if eq .Lang $.Lang }}active{{ end }}">
-                {{ .LanguageName }}
+            {{ range site.Home.AllTranslations }}
+              <a href="{{ .RelPermalink }}" class="dropdown-item{{ if eq .Lang $.Lang }} active{{ end }}" role="menuitem">
+                {{ .Language.LanguageName }}
               </a>
             {{ end }}
           {{ end }}
         </div>
       </div>
 
-      {{/* Theme Toggle Button */}}
-      <button class="tool-btn theme-toggle" id="themeToggleBtn" aria-label="Toggle dark/light theme" title="Toggle theme">
-        <svg class="theme-icon icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+      <button type="button" class="tool-btn theme-toggle" id="themeToggleBtn" aria-label="Toggle theme" title="Toggle theme">
+        <svg class="theme-icon icon-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="5"></circle>
           <line x1="12" y1="1" x2="12" y2="3"></line>
           <line x1="12" y1="21" x2="12" y2="23"></line>
@@ -48,16 +65,15 @@
           <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
           <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
         </svg>
-        <svg class="theme-icon icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+        <svg class="theme-icon icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
         </svg>
       </button>
 
-      {{/* Mobile Menu Toggle */}}
-      <button class="tool-btn mobile-menu-toggle" id="mobileMenuBtn" aria-label="Toggle navigation menu">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="3" y1="12" x2="21" y2="12"></line>
+      <button type="button" class="tool-btn mobile-menu-toggle" id="mobileMenuBtn" aria-label="Menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
           <line x1="3" y1="18" x2="21" y2="18"></line>
         </svg>
       </button>

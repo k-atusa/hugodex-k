@@ -1,0 +1,55 @@
+{{ define "main" }}
+{{- $tags := site.Taxonomies.tags.ByCount -}}
+
+<div class="tags-layout">
+  <header class="list-header">
+    <h1 class="list-title">{{ i18n "nav_tags" }}</h1>
+    <span class="header-count">{{ len $tags }}</span>
+  </header>
+
+  {{ if gt (len $tags) 0 }}
+    <div class="tag-controls">
+      <input type="search" id="tagSearchInput" class="tag-search-input" placeholder="{{ i18n "tag_search_placeholder" | default "Filter tags" }}" aria-label="{{ i18n "tag_search_placeholder" | default "Filter tags" }}">
+      <div class="tag-sort-group" role="group">
+        <button type="button" class="tag-sort-btn active" data-sort="count">{{ i18n "sort_count" | default "Most posts" }}</button>
+        <button type="button" class="tag-sort-btn" data-sort="name">{{ i18n "sort_name" | default "Name" }}</button>
+      </div>
+    </div>
+
+    <div class="tag-cloud" id="tagCloud">
+      {{ range $tags }}
+        <a href="{{ .Page.RelPermalink }}" class="tag-pill" data-name="{{ lower .Page.LinkTitle }}" data-count="{{ .Count }}">
+          <span class="tag-hash">#</span><span class="tag-pill-name">{{ .Page.LinkTitle }}</span>
+          <span class="chip-count">{{ .Count }}</span>
+        </a>
+      {{ end }}
+    </div>
+
+    <div class="tag-sections" id="tagSections">
+      {{ range $tags }}
+        <section class="tag-section" data-name="{{ lower .Page.LinkTitle }}" data-count="{{ .Count }}">
+          <div class="tag-section-header">
+            <h2 class="tag-section-title">
+              <a href="{{ .Page.RelPermalink }}">#{{ .Page.LinkTitle }}</a>
+            </h2>
+            <span class="tag-section-count">{{ .Count }}</span>
+          </div>
+          <ul class="tag-entries">
+            {{ range .Pages.ByDate.Reverse }}
+              <li class="tag-entry">
+                <time datetime="{{ .Date.Format "2006-01-02" }}" class="entry-date">{{ .Date.Format "2006-01-02" }}</time>
+                <a href="{{ .RelPermalink }}" class="entry-link">{{ .Title }}</a>
+                {{ if .Draft }}
+                  <span class="visibility-badge hidden">{{ i18n "hidden_badge" | default "Private" }}</span>
+                {{ end }}
+              </li>
+            {{ end }}
+          </ul>
+        </section>
+      {{ end }}
+    </div>
+  {{ else }}
+    <p class="empty-text">{{ i18n "no_tags" | default "No tags found." }}</p>
+  {{ end }}
+</div>
+{{ end }}

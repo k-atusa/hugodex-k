@@ -1,33 +1,31 @@
 #!/usr/bin/env python3
-"""
-hugodex-k Local Development Server & REST API
-Pure Python standard library implementation.
-Zero external dependencies.
-"""
+"""Local development server and REST API for hugodex-k."""
 
-import sys
+from __future__ import annotations
+
+import argparse
+import json
+import mimetypes
 import os
 import re
-import json
 import shutil
-import time
-import mimetypes
 import threading
-import webbrowser
-from pathlib import Path
-from datetime import datetime
-from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+import time
 import urllib.parse
+import webbrowser
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
-# -----------------------------------------------------------------------------
-# Configuration & Constants
-# -----------------------------------------------------------------------------
 DEFAULT_PORT = 3000
 HOST = "127.0.0.1"
 
 ROOT_DIR = Path(__file__).resolve().parent
 STATIC_DIR = ROOT_DIR / "static"
+PUBLIC_DIR = ROOT_DIR / "public"
 POSTS_DIR = ROOT_DIR / "content" / "posts"
+
+IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg")
 
 mimetypes.init()
 CUSTOM_MIMETYPES = {
@@ -48,32 +46,33 @@ CUSTOM_MIMETYPES = {
     ".woff2": "font/woff2",
     ".ttf": "font/ttf",
     ".otf": "font/otf",
-    ".eot": "application/vnd.ms-fontobject",
     ".md": "text/markdown; charset=utf-8",
     ".txt": "text/plain; charset=utf-8",
 }
 
+
 # -----------------------------------------------------------------------------
-# Front Matter Parser & Serializer
+# Front Matter Parsing & Serialization
 # -----------------------------------------------------------------------------
 def parse_scalar(val_str: str):
-    """Parse YAML scalar values (booleans, numbers, quoted strings, arrays)."""
     s = val_str.strip()
-    if s.lower() == "true":
+    low = s.lower()
+    if low == "true":
         return True
-    if s.lower() == "false":
+    if low == "false":
         return False
-    if s.lower() in ("null", "~", "none"):
+    if low in ("null", "~", "none"):
         return None
 
-    # Quoted string
-    if (s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'")):
+    if len(s) >= 2 and s[0] == '"' and s[-1] == '"':
         try:
             return json.loads(s)
         except Exception:
             return s[1:-1]
 
-    # Inline array [a, b, c]
+    if len(s) >= 2 and s[0] == "'" and s[-1] == "'":
+        return s[1:-1].replace("''", "'")
+
     if s.startswith("[") and s.endswith("]"):
         try:
             return json.loads(s)
@@ -82,10 +81,19 @@ def parse_scalar(val_str: str):
             if not inner:
                 return []
             items = []
-            curr = []
+            curr: list[str] = []
             in_quote = False
             q_char = ""
+            escaped = False
             for ch in inner:
+                if escaped:
+                    curr.append(ch)
+                    escaped = False
+                    continue
+                if ch == "\\" and in_quote and q_char == '"':
+                    curr.append(ch)
+                    escaped = True
+                    continue
                 if ch in ('"', "'"):
                     if not in_quote:
                         in_quote = True
@@ -102,14 +110,12 @@ def parse_scalar(val_str: str):
                 items.append("".join(curr).strip())
             return [parse_scalar(item) for item in items if item]
 
-    # Integers
     if re.match(r"^-?\d+$", s):
         try:
             return int(s)
         except ValueError:
             pass
 
-    # Floats
     if re.match(r"^-?\d+\.\d+$", s):
         try:
             return float(s)
@@ -119,74 +125,132 @@ def parse_scalar(val_str: str):
     return s
 
 
+def strip_inline_comment(val: str) -> str:
+    in_quote = False
+    q_char = ""
+    escaped = False
+    for idx, ch in enumerate(val):
+        if escaped:
+            escaped = False
+            continue
+        if ch == "\\" and in_quote and q_char == '"':
+            escaped = True
+            continue
+        if ch in ('"', "'"):
+            if not in_quote:
+                in_quote = True
+                q_char = ch
+            elif ch == q_char:
+                in_quote = False
+        elif ch == "#" and not in_quote and (idx == 0 or val[idx - 1].isspace()):
+            return val[:idx].rstrip()
+    return val
+
+
 def parse_yaml_frontmatter(fm_text: str) -> dict:
-    """Parse YAML front matter dictionary from text."""
-    data = {}
+    data: dict = {}
     lines = fm_text.splitlines()
     i = 0
     while i < len(lines):
-        line = lines[i].strip()
+        raw = lines[i]
+        line = raw.strip()
         i += 1
-        if not line or line.startswith("#"):
+        if not line or line.startswith("#") or ":" not in line:
             continue
-        if ":" in line:
-            key, val = line.split(":", 1)
-            key = key.strip()
-            val = val.strip()
-            if not val:
-                # Check for multi-line list (- item)
-                items = []
-                while i < len(lines) and (lines[i].strip().startswith("- ") or not lines[i].strip()):
-                    subline = lines[i].strip()
+        key, val = line.split(":", 1)
+        key = key.strip()
+        val = strip_inline_comment(val.strip())
+        if not val:
+            items = []
+            while i < len(lines):
+                nxt = lines[i].strip()
+                if not nxt:
                     i += 1
-                    if subline.startswith("- "):
-                        items.append(parse_scalar(subline[2:].strip()))
-                data[key] = items
-            else:
-                data[key] = parse_scalar(val)
+                    continue
+                if nxt.startswith("- "):
+                    items.append(parse_scalar(strip_inline_comment(nxt[2:].strip())))
+                    i += 1
+                else:
+                    break
+            data[key] = items
+        else:
+            data[key] = parse_scalar(val)
     return data
 
 
-def parse_post_file(content_str: str):
-    """Split and parse --- delimited YAML front matter from markdown body."""
+def parse_post_file(content_str: str) -> tuple[dict, str]:
     content_str = content_str.lstrip("\ufeff")
     lines = content_str.splitlines(keepends=True)
     if not lines or lines[0].strip() != "---":
         return {}, content_str
 
-    fm_lines = []
     end_idx = -1
     for idx in range(1, len(lines)):
         if lines[idx].strip() == "---":
             end_idx = idx
             break
-        fm_lines.append(lines[idx])
 
     if end_idx == -1:
         return {}, content_str
 
-    fm = parse_yaml_frontmatter("".join(fm_lines))
-    body = "".join(lines[end_idx + 1:])
+    fm = parse_yaml_frontmatter("".join(lines[1:end_idx]))
+    body = "".join(lines[end_idx + 1 :]).lstrip("\r\n")
     return fm, body
 
 
+def extract_single_category(fm: dict) -> str:
+    cats = fm.get("categories")
+    if isinstance(cats, list) and cats:
+        return str(cats[0]).strip()
+    if isinstance(cats, str) and cats.strip():
+        return cats.strip()
+    cat = fm.get("category")
+    if isinstance(cat, str) and cat.strip():
+        return cat.strip()
+    return ""
+
+
+def normalize_frontmatter(fm: dict, slug: str, fill_defaults: bool = False) -> dict:
+    out = dict(fm)
+    if fill_defaults:
+        if not str(out.get("title") or "").strip():
+            out["title"] = slug
+        if not out.get("date"):
+            out["date"] = datetime.now().astimezone().isoformat(timespec="seconds")
+        if "draft" not in out:
+            out["draft"] = False
+
+    category = extract_single_category(out)
+    out.pop("category", None)
+    out["categories"] = [category] if category else []
+
+    tags = out.get("tags")
+    if isinstance(tags, str):
+        out["tags"] = [t.strip() for t in tags.split(",") if t.strip()]
+    elif isinstance(tags, list):
+        out["tags"] = [str(t).strip() for t in tags if str(t).strip()]
+    elif fill_defaults:
+        out["tags"] = []
+
+    if "description" in out and not str(out["description"] or "").strip():
+        out.pop("description", None)
+
+    return out
+
+
 def serialize_yaml(data: dict) -> str:
-    """Serialize dictionary to YAML front matter string."""
     lines = ["---"]
-    preferred_order = [
+    preferred = [
         "title",
         "date",
         "draft",
-        "category",
         "categories",
         "tags",
+        "description",
         "math",
         "mermaid",
-        "description",
     ]
-    keys = [k for k in preferred_order if k in data] + [
-        k for k in data if k not in preferred_order
-    ]
+    keys = [k for k in preferred if k in data] + [k for k in data if k not in preferred]
 
     for key in keys:
         val = data[key]
@@ -197,22 +261,22 @@ def serialize_yaml(data: dict) -> str:
         elif isinstance(val, list):
             items = []
             for item in val:
-                if isinstance(item, str):
-                    items.append(json.dumps(item, ensure_ascii=False))
-                elif isinstance(item, bool):
+                if isinstance(item, bool):
                     items.append("true" if item else "false")
-                else:
+                elif isinstance(item, (int, float)):
                     items.append(str(item))
+                else:
+                    items.append(json.dumps(str(item), ensure_ascii=False))
             lines.append(f"{key}: [{', '.join(items)}]")
         elif isinstance(val, str):
             if key in ("title", "description", "category"):
                 lines.append(f"{key}: {json.dumps(val, ensure_ascii=False)}")
-            elif re.match(r"^\d{4}-\d{2}-\d{2}T", val):
+            elif re.match(r"^\d{4}-\d{2}-\d{2}", val):
                 lines.append(f"{key}: {val}")
             elif (
-                any(c in val for c in (":", '"', "#", "{", "}", "[", "]"))
+                any(c in val for c in (":", '"', "'", "#", "{", "}", "[", "]", "\n"))
                 or val.strip() != val
-                or val.lower() in ("true", "false", "null")
+                or val.lower() in ("true", "false", "null", "~", "none", "")
             ):
                 lines.append(f"{key}: {json.dumps(val, ensure_ascii=False)}")
             else:
@@ -227,24 +291,51 @@ def serialize_yaml(data: dict) -> str:
 
 
 # -----------------------------------------------------------------------------
-# Post Management Helpers
+# Path & Post Helpers
 # -----------------------------------------------------------------------------
+def is_within(child: Path, parent: Path) -> bool:
+    try:
+        child_r = child.resolve()
+        parent_r = parent.resolve()
+        return parent_r in child_r.parents
+    except Exception:
+        return False
+
+
+def sanitize_slug(raw_slug: str) -> str:
+    slug = raw_slug.strip()
+    if not slug or slug in (".", "..") or "/" in slug or "\\" in slug or "\x00" in slug:
+        return ""
+    slug = re.sub(r"[^a-zA-Z0-9가-힣._-]", "-", slug)
+    slug = re.sub(r"-+", "-", slug).strip(".-")
+    return slug
+
+
+def sanitize_filename(raw_name: str) -> str:
+    name = urllib.parse.unquote(raw_name).replace("\\", "/").split("/")[-1].strip()
+    name = name.replace("\x00", "")
+    if not name or name in (".", ".."):
+        return ""
+    if name.startswith("."):
+        name = name.lstrip(".")
+    if not name or name.lower().endswith(".md"):
+        return ""
+    return name
+
+
 def find_post_dir(slug: str) -> Path | None:
-    """Find post directory by slug under content/posts/."""
-    if not POSTS_DIR.exists():
+    if not POSTS_DIR.exists() or not slug:
+        return None
+    if "/" in slug or "\\" in slug or slug in (".", ".."):
         return None
     direct = POSTS_DIR / slug
-    if direct.is_dir():
+    if direct.is_dir() and is_within(direct, POSTS_DIR):
         return direct
-    for p in POSTS_DIR.rglob(slug):
-        if p.is_dir() and p != POSTS_DIR:
-            return p
     return None
 
 
 def get_post_files_list(post_dir: Path) -> list[str]:
-    """Return list of co-located non-markdown asset files in post folder."""
-    files = []
+    files: list[str] = []
     try:
         for item in sorted(post_dir.iterdir()):
             if item.is_file() and not item.name.endswith(".md") and not item.name.startswith("."):
@@ -254,107 +345,90 @@ def get_post_files_list(post_dir: Path) -> list[str]:
     return files
 
 
+def detect_thumbnail(post_dir: Path, slug: str) -> str | None:
+    try:
+        for item in sorted(post_dir.iterdir()):
+            if item.is_file() and item.suffix.lower() in IMAGE_EXTS:
+                return f"/posts/{urllib.parse.quote(slug)}/{urllib.parse.quote(item.name)}"
+    except Exception:
+        pass
+    return None
+
+
 def scan_all_posts() -> list[dict]:
-    """Scan content/posts/, parse front matter, and return list sorted by date desc."""
-    posts = []
-    seen_slugs = set()
+    posts: list[dict] = []
     if not POSTS_DIR.exists():
         return posts
 
-    for root, _, files in os.walk(POSTS_DIR):
-        root_path = Path(root)
-        if root_path == POSTS_DIR:
+    for item in sorted(POSTS_DIR.iterdir()):
+        if not item.is_dir() or item.name.startswith("."):
             continue
 
         target_file = None
-        lang = "ko"
-        if (root_path / "index.md").exists():
-            target_file = root_path / "index.md"
-            lang = "ko"
-        elif (root_path / "index.ko.md").exists():
-            target_file = root_path / "index.ko.md"
-            lang = "ko"
-        elif (root_path / "index.en.md").exists():
-            target_file = root_path / "index.en.md"
-            lang = "en"
+        default_lang = "ko"
+        if (item / "index.md").exists():
+            target_file = item / "index.md"
+            default_lang = "ko"
+        elif (item / "index.ko.md").exists():
+            target_file = item / "index.ko.md"
+            default_lang = "ko"
+        elif (item / "index.en.md").exists():
+            target_file = item / "index.en.md"
+            default_lang = "en"
 
-        if target_file:
-            slug = root_path.name
-            if slug in seen_slugs:
-                continue
-            seen_slugs.add(slug)
+        if not target_file:
+            continue
 
-            try:
-                content_str = target_file.read_text(encoding="utf-8", errors="replace")
-                fm, _ = parse_post_file(content_str)
-            except Exception:
-                fm = {}
+        slug = item.name
+        try:
+            content_str = target_file.read_text(encoding="utf-8", errors="replace")
+            fm, _ = parse_post_file(content_str)
+        except Exception:
+            fm = {}
 
-            title = fm.get("title") or slug
-            date_val = fm.get("date")
-            date_str = str(date_val) if date_val is not None else ""
-            draft = bool(fm.get("draft", False))
+        langs = []
+        if (item / "index.md").exists() or (item / "index.ko.md").exists():
+            langs.append("ko")
+        if (item / "index.en.md").exists():
+            langs.append("en")
 
-            # Single category handling (ensuring folder-like categorization without space splitting)
-            cat_val = fm.get("category")
-            if not cat_val:
-                cats = fm.get("categories")
-                if isinstance(cats, list) and cats:
-                    cat_val = cats[0]
-                elif isinstance(cats, str):
-                    cat_val = cats
-            category = str(cat_val).strip() if cat_val else ""
+        tags = fm.get("tags")
+        if isinstance(tags, str):
+            tags = [t.strip() for t in tags.split(",") if t.strip()]
+        elif not isinstance(tags, list):
+            tags = [str(tags)] if tags else []
 
-            tags = fm.get("tags")
-            if not isinstance(tags, list):
-                tags = [tags] if tags else []
+        category = extract_single_category(fm)
+        draft = bool(fm.get("draft", False))
 
-            # Check available languages for this post
-            langs = []
-            if (root_path / "index.md").exists() or (root_path / "index.ko.md").exists():
-                langs.append("ko")
-            if (root_path / "index.en.md").exists():
-                langs.append("en")
-
-            # Check for first image thumbnail
-            thumbnail = None
-            try:
-                for item in sorted(root_path.iterdir()):
-                    if item.is_file() and item.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp", ".gif"):
-                        thumbnail = f"/posts/{slug}/{item.name}"
-                        break
-            except Exception:
-                pass
-
-            posts.append({
-                "slug": slug,
-                "title": title,
-                "date": date_str,
-                "draft": draft,
-                "visibility": "hidden" if draft else "public",
-                "lang": lang,
-                "langs": langs,
-                "category": category,
-                "tags": tags,
-                "thumbnail": thumbnail,
-            })
+        posts.append({
+            "slug": slug,
+            "title": str(fm.get("title") or slug),
+            "date": str(fm.get("date") or ""),
+            "draft": draft,
+            "lang": default_lang,
+            "langs": langs,
+            "category": category,
+            "categories": [category] if category else [],
+            "tags": tags,
+            "thumbnail": detect_thumbnail(item, slug),
+        })
 
     posts.sort(key=lambda p: str(p.get("date", "")), reverse=True)
     return posts
 
 
 # -----------------------------------------------------------------------------
-# Multipart/Form-Data Parser
+# Multipart Upload Parser
 # -----------------------------------------------------------------------------
 def parse_multipart(body: bytes, content_type: str) -> list[dict]:
-    """Parse multipart/form-data payload into list of uploaded files."""
     match = re.search(r"boundary=([^;]+)", content_type)
     if not match:
         return []
     boundary = match.group(1).strip("\"'").encode("latin1")
-
     parts = body.split(b"--" + boundary)
-    files = []
+    files: list[dict] = []
+
     for part in parts:
         if not part or part.startswith(b"--"):
             continue
@@ -372,16 +446,25 @@ def parse_multipart(body: bytes, content_type: str) -> list[dict]:
         else:
             continue
 
-        headers_str = header_bytes.decode("latin1", errors="replace")
-        fn_match = (
-            re.search(r'filename="([^"]+)"', headers_str)
-            or re.search(r"filename='([^']+)'", headers_str)
-            or re.search(r"filename=([^\s;]+)", headers_str)
-        )
-        if fn_match:
-            raw_filename = fn_match.group(1)
-            filename = os.path.basename(raw_filename)
-            files.append({"filename": filename, "data": file_bytes})
+        headers_str = header_bytes.decode("utf-8", errors="replace")
+        raw_filename = None
+
+        utf8_match = re.search(r"filename\*\s*=\s*UTF-8''([^\r\n;]+)", headers_str, re.IGNORECASE)
+        if utf8_match:
+            raw_filename = urllib.parse.unquote(utf8_match.group(1).strip())
+        else:
+            fn_match = (
+                re.search(r'filename="([^"]+)"', headers_str)
+                or re.search(r"filename='([^']+)'", headers_str)
+                or re.search(r"filename=([^\s;]+)", headers_str)
+            )
+            if fn_match:
+                raw_filename = fn_match.group(1)
+
+        if raw_filename:
+            filename = sanitize_filename(raw_filename)
+            if filename:
+                files.append({"filename": filename, "data": file_bytes})
     return files
 
 
@@ -389,42 +472,30 @@ def parse_multipart(body: bytes, content_type: str) -> list[dict]:
 # HTTP Request Handler
 # -----------------------------------------------------------------------------
 class DevServerHandler(BaseHTTPRequestHandler):
-    server_version = "hugodex-k/2.0"
+    server_version = "hugodex-k/2.1"
 
     def log_message(self, format, *args):
         print(f"[{datetime.now().strftime('%H:%M:%S')}] {args[0]} - {args[1]}")
 
-    def add_cors_headers(self):
-        """Add permissive CORS headers to all responses."""
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header(
-            "Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, HEAD"
-        )
-        self.send_header(
-            "Access-Control-Allow-Headers",
-            "Content-Type, Authorization, X-Requested-With, X-Filename, *",
-        )
-
-    def send_json(self, data, status=200):
-        """Send JSON response with CORS headers."""
+    def send_json(self, data, status: int = 200):
         body = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.add_cors_headers()
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
-    def serve_file(self, file_path: Path):
-        """Serve a static file with appropriate Content-Type and CORS headers."""
+    def serve_file(self, file_path: Path, allowed_root: Path = ROOT_DIR):
         try:
             resolved = file_path.resolve()
-            if ROOT_DIR.resolve() not in resolved.parents and resolved != ROOT_DIR.resolve():
+            root_r = allowed_root.resolve()
+            if root_r not in resolved.parents and resolved != root_r:
                 self.send_json({"error": "Forbidden"}, 403)
                 return
-
             if not resolved.is_file():
-                self.send_json({"error": "File Not Found"}, 404)
+                self.send_json({"error": "Not Found"}, 404)
                 return
 
             ext = resolved.suffix.lower()
@@ -433,242 +504,206 @@ class DevServerHandler(BaseHTTPRequestHandler):
                 or mimetypes.guess_type(str(resolved))[0]
                 or "application/octet-stream"
             )
-
             file_bytes = resolved.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(file_bytes)))
             self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
-            self.add_cors_headers()
             self.end_headers()
             if self.command != "HEAD":
                 self.wfile.write(file_bytes)
         except Exception as e:
             self.send_json({"error": str(e)}, 500)
 
+    def read_json_body(self) -> tuple[dict | None, str | None]:
+        raw_len = self.headers.get("Content-Length", "0")
+        try:
+            length = int(raw_len)
+        except ValueError:
+            return None, "Invalid Content-Length"
+        if length <= 0:
+            return None, "Empty request body"
+        try:
+            raw = self.rfile.read(length).decode("utf-8")
+            parsed = json.loads(raw)
+            if not isinstance(parsed, dict):
+                return None, "Expected JSON object"
+            return parsed, None
+        except Exception as e:
+            return None, f"Invalid JSON: {e}"
+
+    def do_HEAD(self):
+        self.do_GET()
+
     def do_OPTIONS(self):
-        """Handle CORS preflight requests."""
         self.send_response(204)
-        self.add_cors_headers()
-        self.send_header("Access-Control-Max-Age", "86400")
+        self.send_header("Allow", "GET, HEAD, POST, PUT, DELETE, OPTIONS")
         self.end_headers()
 
-    # -------------------------------------------------------------------------
-    # GET Handlers
-    # -------------------------------------------------------------------------
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         qs = urllib.parse.parse_qs(parsed.query)
 
-        # 1. API: GET /api/posts
-        if path == "/api/posts":
-            posts = scan_all_posts()
-            self.send_json(posts, 200)
+        if path == "/api/status":
+            has_build = (PUBLIC_DIR / "index.html").is_file()
+            hugo_available = shutil.which("hugo") is not None
+            self.send_json({
+                "has_build": has_build,
+                "hugo_available": hugo_available,
+                "post_count": len(scan_all_posts()),
+            })
             return
 
-        # 2. API: GET /api/posts/{slug}
-        if path.startswith("/api/posts/"):
-            slug = path[len("/api/posts/") :].strip("/")
-            slug = urllib.parse.unquote(slug)
-            if not slug:
-                self.send_json({"error": "Missing slug"}, 400)
-                return
+        if path == "/api/posts":
+            self.send_json(scan_all_posts())
+            return
 
+        if path.startswith("/api/posts/"):
+            slug = urllib.parse.unquote(path[len("/api/posts/") :].strip("/"))
             post_dir = find_post_dir(slug)
-            if not post_dir or not post_dir.is_dir():
+            if not post_dir:
                 self.send_json({"error": f"Post '{slug}' not found"}, 404)
                 return
 
             lang = qs.get("lang", ["ko"])[0].lower()
             if lang == "en":
                 target_file = post_dir / "index.en.md"
-                if not target_file.exists():
-                    self.send_json(
-                        {"error": f"English version not found for post '{slug}'"}, 404
-                    )
-                    return
             else:
                 target_file = post_dir / "index.md"
-                if not target_file.exists():
-                    if (post_dir / "index.ko.md").exists():
-                        target_file = post_dir / "index.ko.md"
-                    else:
-                        self.send_json(
-                            {"error": f"Korean version not found for post '{slug}'"}, 404
-                        )
-                        return
+                if not target_file.exists() and (post_dir / "index.ko.md").exists():
+                    target_file = post_dir / "index.ko.md"
+
+            if not target_file.is_file():
+                self.send_json({"error": f"Language '{lang}' not found for '{slug}'"}, 404)
+                return
 
             try:
                 content_str = target_file.read_text(encoding="utf-8", errors="replace")
                 fm, body = parse_post_file(content_str)
-                files = get_post_files_list(post_dir)
-
-                # Thumbnail detection
-                thumbnail = None
-                for f in sorted(post_dir.iterdir()):
-                    if f.is_file() and f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp", ".gif"):
-                        thumbnail = f"/posts/{slug}/{f.name}"
-                        break
-
-                self.send_json(
-                    {
-                        "frontmatter": fm,
-                        "content": body,
-                        "files": files,
-                        "thumbnail": thumbnail,
-                    },
-                    200,
-                )
+                fm["category"] = extract_single_category(fm)
+                if "categories" not in fm or not fm["categories"]:
+                    fm["categories"] = [fm["category"]] if fm["category"] else []
+                self.send_json({
+                    "slug": slug,
+                    "lang": lang,
+                    "frontmatter": fm,
+                    "content": body,
+                    "files": get_post_files_list(post_dir),
+                    "thumbnail": detect_thumbnail(post_dir, slug),
+                })
             except Exception as e:
                 self.send_json({"error": str(e)}, 500)
             return
 
-        # 3. Static: GET /editor and GET /editor/*
+        # Editor SPA
         if path in ("/editor", "/editor/"):
-            self.serve_file(STATIC_DIR / "editor" / "index.html")
+            self.serve_file(STATIC_DIR / "editor" / "index.html", STATIC_DIR)
             return
-
         if path.startswith("/editor/"):
             rel = path[len("/editor/") :].lstrip("/")
-            self.serve_file(STATIC_DIR / "editor" / rel)
+            self.serve_file(STATIC_DIR / "editor" / rel, STATIC_DIR)
             return
 
-        # 4. Static: GET /vendor/*, /css/*, /js/*
-        if path.startswith("/vendor/"):
-            rel = path[len("/vendor/") :].lstrip("/")
-            self.serve_file(STATIC_DIR / "vendor" / rel)
-            return
+        # Shared static assets
+        for prefix in ("/vendor/", "/css/", "/js/"):
+            if path.startswith(prefix):
+                rel = path.lstrip("/")
+                self.serve_file(STATIC_DIR / rel, STATIC_DIR)
+                return
 
-        if path.startswith("/css/"):
-            rel = path[len("/css/") :].lstrip("/")
-            self.serve_file(STATIC_DIR / "css" / rel)
-            return
-
-        if path.startswith("/js/"):
-            rel = path[len("/js/") :].lstrip("/")
-            self.serve_file(STATIC_DIR / "js" / rel)
-            return
-
-        # 5. Co-located image serving support: /posts/{slug}/{file} or /content/posts/{slug}/{file}
+        # Post co-located assets: /posts/{slug}/{file} or /content/posts/{slug}/{file}
         if path.startswith("/posts/") or path.startswith("/content/posts/"):
-            subpath = path[len("/posts/") :] if path.startswith("/posts/") else path[len("/content/posts/") :]
-            subpath = urllib.parse.unquote(subpath.lstrip("/"))
+            prefix = "/posts/" if path.startswith("/posts/") else "/content/posts/"
+            subpath = urllib.parse.unquote(path[len(prefix) :].lstrip("/"))
             parts = subpath.split("/", 1)
             if len(parts) == 2:
                 p_slug, f_name = parts[0], parts[1]
                 p_dir = find_post_dir(p_slug)
-                if p_dir and (p_dir / f_name).is_file():
-                    self.serve_file(p_dir / f_name)
-                    return
+                if p_dir and not f_name.lower().endswith(".md"):
+                    candidate = p_dir / f_name
+                    if candidate.is_file() and is_within(candidate, p_dir):
+                        self.serve_file(candidate, p_dir)
+                        return
 
-        # 6. Fallback static: GET /*
-        rel = path.lstrip("/")
-        if not rel:
-            # Root path '/' redirects to editor
+        # Root & built Hugo site (if public/ exists)
+        if path == "/" and not (PUBLIC_DIR / "index.html").is_file():
             self.send_response(302)
             self.send_header("Location", "/editor/")
-            self.add_cors_headers()
             self.end_headers()
             return
 
-        target_file = STATIC_DIR / rel
-        if target_file.is_file():
-            self.serve_file(target_file)
-        elif (target_file / "index.html").is_file():
-            self.serve_file(target_file / "index.html")
-        else:
-            self.send_json({"error": "Not Found"}, 404)
+        rel = path.lstrip("/")
+        if (PUBLIC_DIR / "index.html").is_file():
+            candidate = PUBLIC_DIR / rel if rel else PUBLIC_DIR / "index.html"
+            if candidate.is_file():
+                self.serve_file(candidate, PUBLIC_DIR)
+                return
+            if (candidate / "index.html").is_file():
+                self.serve_file(candidate / "index.html", PUBLIC_DIR)
+                return
 
-    # -------------------------------------------------------------------------
-    # POST Handlers
-    # -------------------------------------------------------------------------
+        static_candidate = STATIC_DIR / rel
+        if rel and static_candidate.is_file():
+            self.serve_file(static_candidate, STATIC_DIR)
+            return
+
+        self.send_json({"error": "Not Found"}, 404)
+
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
 
-        # 1. API: POST /api/posts - create new post folder + index.md
         if path == "/api/posts":
-            content_length = int(self.headers.get("Content-Length", 0))
-            if content_length <= 0:
-                self.send_json({"error": "Empty request body"}, 400)
+            body, err = self.read_json_body()
+            if err or body is None:
+                self.send_json({"error": err or "Bad request"}, 400)
                 return
 
-            try:
-                raw_body = self.rfile.read(content_length).decode("utf-8")
-                body = json.loads(raw_body)
-            except Exception as e:
-                self.send_json({"error": f"Invalid JSON body: {e}"}, 400)
-                return
+            fm_in = body.get("frontmatter") if isinstance(body.get("frontmatter"), dict) else {}
+            content = str(body.get("content") or "")
+            lang = "en" if str(body.get("lang", "ko")).lower() == "en" else "ko"
 
-            slug = body.get("slug", "").strip()
-            fm = body.get("frontmatter", {})
-            content = body.get("content", "")
-            lang = str(body.get("lang", "ko")).lower()
-
+            raw_slug = str(body.get("slug") or "")
+            slug = sanitize_slug(raw_slug) if raw_slug.strip() else sanitize_slug(str(fm_in.get("title") or "new-post"))
             if not slug:
-                title = fm.get("title", "new-post")
-                slug = re.sub(r"[^a-zA-Z0-9가-힣\-_]", "-", str(title)).strip("-").lower() or "new-post"
-            else:
-                slug = os.path.basename(slug.replace("/", "-").replace("\\", "-"))
+                self.send_json({"error": "Invalid slug"}, 400)
+                return
 
             post_dir = POSTS_DIR / slug
+            if not is_within(post_dir, POSTS_DIR):
+                self.send_json({"error": "Invalid slug"}, 400)
+                return
             if post_dir.exists():
                 self.send_json({"error": f"Post '{slug}' already exists"}, 409)
                 return
 
             try:
                 post_dir.mkdir(parents=True, exist_ok=True)
-
-                if "title" not in fm:
-                    fm["title"] = slug
-                if "date" not in fm:
-                    now = datetime.now().astimezone()
-                    fm["date"] = now.isoformat(timespec="seconds")
-                if "draft" not in fm:
-                    fm["draft"] = False
-
-                # Ensure single category
-                category = fm.get("category", "").strip()
-                if not category and fm.get("categories"):
-                    cats = fm.get("categories")
-                    category = cats[0] if isinstance(cats, list) and cats else str(cats)
-                fm["category"] = category
-                fm["categories"] = [category] if category else []
-
-                if "tags" not in fm:
-                    fm["tags"] = []
-
+                fm = normalize_frontmatter(fm_in, slug, fill_defaults=True)
                 serialized = serialize_yaml(fm) + "\n\n" + content.lstrip("\r\n")
                 target_file = post_dir / ("index.en.md" if lang == "en" else "index.md")
                 target_file.write_text(serialized, encoding="utf-8")
-
                 self.send_json(
-                    {
-                        "success": True,
-                        "slug": slug,
-                        "path": f"content/posts/{slug}/{target_file.name}",
-                    },
+                    {"success": True, "slug": slug, "lang": lang, "file": target_file.name},
                     201,
                 )
             except Exception as e:
                 self.send_json({"error": str(e)}, 500)
             return
 
-        # 2. API: POST /api/upload/{slug} - save uploaded file to post folder
         if path.startswith("/api/upload/"):
-            slug = path[len("/api/upload/") :].strip("/")
-            slug = urllib.parse.unquote(slug)
-            if not slug:
-                self.send_json({"error": "Missing slug"}, 400)
-                return
-
+            slug = urllib.parse.unquote(path[len("/api/upload/") :].strip("/"))
             post_dir = find_post_dir(slug)
             if not post_dir:
-                post_dir = POSTS_DIR / os.path.basename(slug)
-                post_dir.mkdir(parents=True, exist_ok=True)
+                self.send_json({"error": f"Post '{slug}' not found"}, 404)
+                return
 
-            content_length = int(self.headers.get("Content-Length", 0))
+            try:
+                content_length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                self.send_json({"error": "Invalid Content-Length"}, 400)
+                return
             if content_length <= 0:
                 self.send_json({"error": "Empty upload payload"}, 400)
                 return
@@ -676,151 +711,147 @@ class DevServerHandler(BaseHTTPRequestHandler):
             content_type = self.headers.get("Content-Type", "")
             body_bytes = self.rfile.read(content_length)
 
-            files = []
+            files: list[dict] = []
             if "multipart/form-data" in content_type:
                 files = parse_multipart(body_bytes, content_type)
             else:
                 custom_fn = self.headers.get("X-Filename")
                 if custom_fn:
-                    files = [{"filename": os.path.basename(custom_fn), "data": body_bytes}]
+                    clean = sanitize_filename(custom_fn)
+                    if clean:
+                        files = [{"filename": clean, "data": body_bytes}]
 
             if not files:
-                self.send_json(
-                    {"error": "No valid file found in upload request"}, 400
-                )
+                self.send_json({"error": "No valid file found"}, 400)
                 return
 
-            saved_files = []
+            saved: list[str] = []
             try:
                 for item in files:
-                    filename = item.get("filename") or f"upload_{int(time.time())}.png"
-                    filename = os.path.basename(filename)
+                    filename = item["filename"]
                     dest = post_dir / filename
+                    if not is_within(dest, post_dir):
+                        continue
                     dest.write_bytes(item["data"])
-                    saved_files.append(filename)
+                    saved.append(filename)
 
-                self.send_json(
-                    {
-                        "success": True,
-                        "slug": slug,
-                        "files": saved_files,
-                        "filename": saved_files[0] if saved_files else None,
-                    },
-                    200,
-                )
+                if not saved:
+                    self.send_json({"error": "No files saved"}, 400)
+                    return
+
+                self.send_json({
+                    "success": True,
+                    "slug": slug,
+                    "filename": saved[0],
+                    "files": get_post_files_list(post_dir),
+                    "thumbnail": detect_thumbnail(post_dir, slug),
+                })
             except Exception as e:
                 self.send_json({"error": str(e)}, 500)
             return
 
         self.send_json({"error": "Not Found"}, 404)
 
-    # -------------------------------------------------------------------------
-    # PUT Handlers
-    # -------------------------------------------------------------------------
     def do_PUT(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
 
-        # 1. API: PUT /api/posts/{slug} - write post, body: {frontmatter, content, lang}
         if path.startswith("/api/posts/"):
-            slug = path[len("/api/posts/") :].strip("/")
-            slug = urllib.parse.unquote(slug)
-            if not slug:
-                self.send_json({"error": "Missing slug"}, 400)
-                return
-
-            content_length = int(self.headers.get("Content-Length", 0))
-            if content_length <= 0:
-                self.send_json({"error": "Empty request body"}, 400)
-                return
-
-            try:
-                raw_body = self.rfile.read(content_length).decode("utf-8")
-                body = json.loads(raw_body)
-            except Exception as e:
-                self.send_json({"error": f"Invalid JSON body: {e}"}, 400)
-                return
-
-            fm = body.get("frontmatter", {})
-            content = body.get("content", "")
-            lang = str(body.get("lang", "ko")).lower()
-
+            slug = urllib.parse.unquote(path[len("/api/posts/") :].strip("/"))
             post_dir = find_post_dir(slug)
             if not post_dir:
-                post_dir = POSTS_DIR / os.path.basename(slug)
-                post_dir.mkdir(parents=True, exist_ok=True)
-
-            try:
-                # Ensure single category and both category/categories keys
-                category = fm.get("category", "").strip()
-                if not category and fm.get("categories"):
-                    cats = fm.get("categories")
-                    category = cats[0] if isinstance(cats, list) and cats else str(cats)
-                category = category.strip()
-                fm["category"] = category
-                fm["categories"] = [category] if category else []
-
-                if lang == "en":
-                    target_file = post_dir / "index.en.md"
-                else:
-                    target_file = post_dir / "index.md"
-                    legacy_ko = post_dir / "index.ko.md"
-                    if legacy_ko.exists() and legacy_ko != target_file:
-                        try:
-                            legacy_ko.unlink()
-                        except Exception:
-                            pass
-
-                serialized = serialize_yaml(fm) + "\n\n" + content.lstrip("\r\n")
-                target_file.write_text(serialized, encoding="utf-8")
-
-                self.send_json(
-                    {
-                        "success": True,
-                        "slug": slug,
-                        "lang": lang,
-                        "file": target_file.name,
-                    },
-                    200,
-                )
-            except Exception as e:
-                self.send_json({"error": str(e)}, 500)
-            return
-
-        self.send_json({"error": "Not Found"}, 404)
-
-    # -------------------------------------------------------------------------
-    # DELETE Handlers
-    # -------------------------------------------------------------------------
-    def do_DELETE(self):
-        parsed = urllib.parse.urlparse(self.path)
-        path = parsed.path
-
-        # 1. API: DELETE /api/posts/{slug} - removes folder
-        if path.startswith("/api/posts/"):
-            slug = path[len("/api/posts/") :].strip("/")
-            slug = urllib.parse.unquote(slug)
-            if not slug:
-                self.send_json({"error": "Missing slug"}, 400)
-                return
-
-            post_dir = find_post_dir(slug)
-            if not post_dir or not post_dir.is_dir():
                 self.send_json({"error": f"Post '{slug}' not found"}, 404)
                 return
 
-            resolved_posts = POSTS_DIR.resolve()
-            resolved_target = post_dir.resolve()
-            if resolved_target == resolved_posts or resolved_posts not in resolved_target.parents:
-                self.send_json({"error": "Invalid post directory path"}, 403)
+            body, err = self.read_json_body()
+            if err or body is None:
+                self.send_json({"error": err or "Bad request"}, 400)
+                return
+
+            fm_in = body.get("frontmatter") if isinstance(body.get("frontmatter"), dict) else {}
+            content = str(body.get("content") or "")
+            lang = "en" if str(body.get("lang", "ko")).lower() == "en" else "ko"
+
+            try:
+                fm = normalize_frontmatter(fm_in, slug, fill_defaults=True)
+                target_file = post_dir / ("index.en.md" if lang == "en" else "index.md")
+                if lang == "ko":
+                    legacy_ko = post_dir / "index.ko.md"
+                    if legacy_ko.exists() and legacy_ko != target_file:
+                        legacy_ko.unlink(missing_ok=True)
+
+                serialized = serialize_yaml(fm) + "\n\n" + content.lstrip("\r\n")
+                target_file.write_text(serialized, encoding="utf-8")
+                self.send_json({
+                    "success": True,
+                    "slug": slug,
+                    "lang": lang,
+                    "file": target_file.name,
+                    "frontmatter": fm,
+                })
+            except Exception as e:
+                self.send_json({"error": str(e)}, 500)
+            return
+
+        self.send_json({"error": "Not Found"}, 404)
+
+    def do_DELETE(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        qs = urllib.parse.parse_qs(parsed.query)
+
+        # DELETE /api/posts/{slug}/files/{filename}
+        m_file = re.match(r"^/api/posts/([^/]+)/files/(.+)$", path)
+        if m_file:
+            slug = urllib.parse.unquote(m_file.group(1))
+            filename = sanitize_filename(m_file.group(2))
+            post_dir = find_post_dir(slug)
+            if not post_dir or not filename:
+                self.send_json({"error": "Invalid path"}, 404)
+                return
+
+            target = post_dir / filename
+            if not is_within(target, post_dir) or not target.is_file():
+                self.send_json({"error": "File not found"}, 404)
                 return
 
             try:
-                shutil.rmtree(resolved_target)
-                self.send_json(
-                    {"success": True, "slug": slug, "message": "Post folder removed"},
-                    200,
-                )
+                target.unlink()
+                self.send_json({
+                    "success": True,
+                    "slug": slug,
+                    "removed": filename,
+                    "files": get_post_files_list(post_dir),
+                    "thumbnail": detect_thumbnail(post_dir, slug),
+                })
+            except Exception as e:
+                self.send_json({"error": str(e)}, 500)
+            return
+
+        # DELETE /api/posts/{slug} (optional ?lang=en to delete single translation)
+        if path.startswith("/api/posts/"):
+            slug = urllib.parse.unquote(path[len("/api/posts/") :].strip("/"))
+            post_dir = find_post_dir(slug)
+            if not post_dir:
+                self.send_json({"error": f"Post '{slug}' not found"}, 404)
+                return
+
+            lang = qs.get("lang", [None])[0]
+            try:
+                if lang in ("ko", "en"):
+                    target = post_dir / ("index.en.md" if lang == "en" else "index.md")
+                    if target.is_file():
+                        target.unlink()
+                        remaining = [f for f in post_dir.iterdir() if f.name.endswith(".md")]
+                        if not remaining:
+                            shutil.rmtree(post_dir)
+                        self.send_json({"success": True, "slug": slug, "lang": lang})
+                        return
+                    self.send_json({"error": "Language file not found"}, 404)
+                    return
+
+                shutil.rmtree(post_dir)
+                self.send_json({"success": True, "slug": slug})
             except Exception as e:
                 self.send_json({"error": str(e)}, 500)
             return
@@ -828,25 +859,7 @@ class DevServerHandler(BaseHTTPRequestHandler):
         self.send_json({"error": "Not Found"}, 404)
 
 
-# -----------------------------------------------------------------------------
-# Startup Banner & Browser Launch
-# -----------------------------------------------------------------------------
-def print_banner(host: str, port: int):
-    editor_url = f"http://localhost:{port}/editor/"
-    api_url = f"http://localhost:{port}/api/posts"
-    print("=" * 64)
-    print("   hugodex-k Local Development Server")
-    print("=" * 64)
-    print(f"  * Web Editor : {editor_url}")
-    print(f"  * REST API   : {api_url}")
-    print(f"  * Posts Path : {POSTS_DIR}")
-    print("=" * 64)
-    print("  Ready! Press Ctrl+C to terminate.")
-    print("=" * 64)
-
-
-def open_browser_delayed(url: str, delay: float = 0.5):
-    """Open browser in background after short delay."""
+def open_browser_delayed(url: str, delay: float = 0.4):
     time.sleep(delay)
     try:
         webbrowser.open(url)
@@ -854,42 +867,42 @@ def open_browser_delayed(url: str, delay: float = 0.5):
         pass
 
 
-def run_server(port: int = DEFAULT_PORT):
+def run_server(port: int = DEFAULT_PORT, open_browser: bool = True):
     POSTS_DIR.mkdir(parents=True, exist_ok=True)
     STATIC_DIR.mkdir(parents=True, exist_ok=True)
 
     ThreadingHTTPServer.allow_reuse_address = True
-    server_address = ("", port)
-
     try:
-        httpd = ThreadingHTTPServer(server_address, DevServerHandler)
+        httpd = ThreadingHTTPServer((HOST, port), DevServerHandler)
     except OSError as e:
-        print(f"[Error] Failed to bind to port {port}: {e}")
-        sys.exit(1)
+        raise SystemExit(f"Failed to bind {HOST}:{port}: {e}")
 
-    print_banner(HOST, port)
+    editor_url = f"http://{HOST}:{port}/editor/"
+    print(f"hugodex-k server: {editor_url}")
+    if (PUBLIC_DIR / "index.html").is_file():
+        print(f"Built site:       http://{HOST}:{port}/")
+    print(f"Posts directory:  {POSTS_DIR}")
 
-    browser_thread = threading.Thread(
-        target=open_browser_delayed,
-        args=(f"http://localhost:{port}/editor/", 0.5),
-        daemon=True,
-    )
-    browser_thread.start()
+    if open_browser:
+        threading.Thread(target=open_browser_delayed, args=(editor_url,), daemon=True).start()
 
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
-        print("\n[Server] Shutting down gracefully...")
+        print("\nStopped.")
     finally:
         httpd.server_close()
-        print("[Server] Server closed.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="hugodex-k local dev server")
+    parser.add_argument("port", nargs="?", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--port", dest="port_opt", type=int, default=None)
+    parser.add_argument("--no-browser", action="store_true")
+    args = parser.parse_args()
+    port = args.port_opt if args.port_opt is not None else args.port
+    run_server(port=port, open_browser=not args.no_browser)
 
 
 if __name__ == "__main__":
-    port = DEFAULT_PORT
-    if len(sys.argv) > 1:
-        try:
-            port = int(sys.argv[1])
-        except ValueError:
-            pass
-    run_server(port)
+    main()
