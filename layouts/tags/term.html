@@ -8,15 +8,12 @@
       <div class="breadcrumb">
         <a href="{{ "tags/" | relLangURL }}">&larr; {{ i18n "nav_tags" }}</a>
       </div>
-      <div class="page-title-row">
-        <h1 class="page-title"><span class="title-hash">#</span>{{ .Title }}</h1>
-        <span class="header-count">{{ len $pages }}{{ i18n "post_count_unit" }}</span>
-      </div>
+      <h1 class="page-title"><span class="title-hash">#</span>{{ .Title }}</h1>
     </div>
     {{ partial "view-switcher.html" . }}
   </header>
 
-  {{ with site.Taxonomies.tags.ByCount }}
+  {{ with site.Taxonomies.tags.Alphabetical }}
     <nav class="tag-cloud tag-cloud--compact" aria-label="{{ i18n "tag_list" }}">
       <a href="{{ "tags/" | relLangURL }}" class="tag-pill">{{ i18n "all_tags" | default "All" }}</a>
       {{ range . }}

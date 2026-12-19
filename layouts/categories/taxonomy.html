@@ -11,23 +11,20 @@
 <div class="categories-layout">
   <header class="page-header">
     <div class="page-header-main">
-      <div class="page-title-row">
-        <h1 class="page-title">{{ i18n "nav_categories" }}</h1>
-        <span class="header-count">{{ len $categories }}</span>
-      </div>
+      <h1 class="page-title">{{ i18n "nav_categories" }}</h1>
     </div>
   </header>
 
   {{ if or (gt (len $categories) 0) (gt (len $uncategorized) 0) }}
     <div class="folder-tree">
       {{ range $categories }}
-        <section class="folder-group is-open">
+        <section class="folder-group">
           <div class="folder-header">
-            <button type="button" class="folder-toggle" aria-expanded="true">
+            <button type="button" class="folder-toggle" aria-expanded="false">
               <svg class="folder-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="9 18 15 12 9 6"></polyline>
               </svg>
-              <svg class="icon-folder" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg class="icon-folder" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
               </svg>
               <span class="folder-name">{{ .Page.LinkTitle }}</span>
@@ -51,13 +48,13 @@
       {{ end }}
 
       {{ if gt (len $uncategorized) 0 }}
-        <section class="folder-group is-open" id="folder-uncategorized">
+        <section class="folder-group" id="folder-uncategorized">
           <div class="folder-header">
-            <button type="button" class="folder-toggle" aria-expanded="true">
+            <button type="button" class="folder-toggle" aria-expanded="false">
               <svg class="folder-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="9 18 15 12 9 6"></polyline>
               </svg>
-              <svg class="icon-folder" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg class="icon-folder" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
               </svg>
               <span class="folder-name">{{ i18n "uncategorized" | default "Uncategorized" }}</span>

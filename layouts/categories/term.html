@@ -8,15 +8,12 @@
       <div class="breadcrumb">
         <a href="{{ "categories/" | relLangURL }}">&larr; {{ i18n "nav_categories" }}</a>
       </div>
-      <div class="page-title-row">
-        <h1 class="page-title folder-title">
-          <svg class="icon-folder" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-          </svg>
-          <span>{{ .Title }}</span>
-        </h1>
-        <span class="header-count">{{ len $pages }}{{ i18n "post_count_unit" }}</span>
-      </div>
+      <h1 class="page-title folder-title">
+        <svg class="icon-folder" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span>{{ .Title }}</span>
+      </h1>
     </div>
     {{ partial "view-switcher.html" . }}
   </header>

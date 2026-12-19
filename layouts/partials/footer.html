@@ -1,6 +1,18 @@
+{{- $postCount := -1 -}}
+{{- if .IsHome -}}
+  {{- $postCount = len (where site.RegularPages "Type" "in" (slice "posts" "post")) -}}
+{{- else if or (eq .Kind "section") (eq .Kind "term") -}}
+  {{- $postCount = len .Pages -}}
+{{- end -}}
+
 <footer class="site-footer">
   <div class="footer-inner">
-    <p class="copyright">{{ with site.Params.copyright }}{{ . }}{{ else }}© {{ now.Format "2006" }} {{ site.Title }}{{ end }}</p>
+    <div class="footer-meta">
+      <p class="copyright">{{ with site.Params.copyright }}{{ . }}{{ else }}© {{ now.Format "2006" }} {{ site.Title }}{{ end }}</p>
+      {{- if ge $postCount 0 -}}
+        <span class="footer-count">{{ $postCount }}{{ i18n "post_count_unit" }}</span>
+      {{- end -}}
+    </div>
     <a href="#top" class="footer-link">{{ i18n "back_to_top" | default "Top" }}</a>
   </div>
 </footer>

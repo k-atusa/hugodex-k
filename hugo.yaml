@@ -1,4 +1,4 @@
-title: "hugodex"
+title: "TestUser"
 baseURL: "/"
 defaultContentLanguage: "ko"
 defaultContentLanguageInSubdir: false
@@ -9,11 +9,28 @@ pagination:
   pagerSize: 30
 
 params:
-  author: "hugodex"
-  description: "엔지니어링 노트와 기록"
-  copyright: "© 2026 hugodex"
+  author: "TestUser"
+  description: "Hugodex-k blog test"
+  copyright: "© 2026 TestUser"
   math: true
   mermaid: true
+
+  # Giscus comments (GitHub Discussions)
+  # 설정 방법은 README.md의 "댓글 (Giscus) 설정" 섹션을 참고하세요.
+  giscus:
+    enabled: false
+    repo: ""            # 예: "username/repo"
+    repoId: ""          # 예: "R_kgDO..."
+    category: ""        # 예: "Announcements"
+    categoryId: ""      # 예: "DIC_kwDO..."
+    mapping: "pathname"
+    strict: "0"
+    reactionsEnabled: "1"
+    emitMetadata: "0"
+    inputPosition: "bottom"
+    lang: ""            # 비워두면 페이지 언어(ko/en) 자동 사용
+    lightTheme: "noborder_light"
+    darkTheme: "noborder_dark"
 
 ignoreFiles:
   - "/editor/"
@@ -27,16 +44,16 @@ languages:
     languageName: "한국어"
     languageCode: "ko-kr"
     weight: 1
-    title: "hugodex"
+    title: "TestUser"
     params:
-      description: "엔지니어링 노트와 기록"
+      description: "Hugodex-k blog test"
   en:
     languageName: "English"
     languageCode: "en-us"
     weight: 2
-    title: "hugodex"
+    title: "TestUser"
     params:
-      description: "Engineering notes & writing"
+      description: "Hugodex-k blog test"
 
 markup:
   goldmark:

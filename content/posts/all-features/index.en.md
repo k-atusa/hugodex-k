@@ -86,20 +86,20 @@ sequenceDiagram
 Raw `<svg>` elements can be embedded directly in Markdown and scale via `viewBox`.
 
 <svg viewBox="0 0 540 116" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width: 100%; height: auto; margin: 1.5rem auto; display: block;">
-  <rect x="8" y="22" width="144" height="72" rx="12" fill="var(--bg-secondary, #f3f6f4)"/>
-  <text x="80" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-primary, #111a16)">Client</text>
+  <rect x="8" y="22" width="144" height="72" rx="10" fill="var(--bg-secondary, #f5f5f4)" stroke="var(--hairline-strong, rgba(24,24,27,0.16))" stroke-width="1"/>
+  <text x="80" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-primary, #18181b)">Client</text>
 
-  <line x1="158" y1="58" x2="212" y2="58" stroke="var(--accent, #059669)" stroke-width="2" stroke-dasharray="4 4"/>
-  <polygon points="212,53 222,58 212,63" fill="var(--accent, #059669)"/>
+  <line x1="158" y1="58" x2="212" y2="58" stroke="var(--text-muted, #71717a)" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <polygon points="212,53 222,58 212,63" fill="var(--text-muted, #71717a)"/>
 
-  <rect x="228" y="22" width="144" height="72" rx="12" fill="var(--accent-soft, rgba(5,150,105,0.1))"/>
-  <text x="300" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="var(--accent-text, #046c4e)">API Gateway</text>
+  <rect x="228" y="22" width="144" height="72" rx="10" fill="var(--info-soft, rgba(55,48,163,0.08))" stroke="var(--info, #3730a3)" stroke-width="1.25"/>
+  <text x="300" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="var(--info, #3730a3)">API Gateway</text>
 
-  <line x1="378" y1="58" x2="424" y2="58" stroke="var(--accent, #059669)" stroke-width="2"/>
-  <polygon points="424,53 434,58 424,63" fill="var(--accent, #059669)"/>
+  <line x1="378" y1="58" x2="424" y2="58" stroke="var(--text-muted, #71717a)" stroke-width="1.5"/>
+  <polygon points="424,53 434,58 424,63" fill="var(--text-muted, #71717a)"/>
 
-  <rect x="440" y="22" width="92" height="72" rx="12" fill="var(--bg-secondary, #f3f6f4)"/>
-  <text x="486" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-primary, #111a16)">DB</text>
+  <rect x="440" y="22" width="92" height="72" rx="10" fill="var(--bg-secondary, #f5f5f4)" stroke="var(--hairline-strong, rgba(24,24,27,0.16))" stroke-width="1"/>
+  <text x="486" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-primary, #18181b)">DB</text>
 </svg>
 
 ## 5. Interactive HTML Widget
@@ -111,9 +111,9 @@ With `unsafe: true` enabled, `<canvas>`, `<input>`, and `<script>` blocks work i
   <div style="display: flex; gap: 0.75rem; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap;">
     <label for="sineAmpRangeEn" style="font-size: 0.85rem; font-weight: 500;">Amplitude:</label>
     <input type="range" id="sineAmpRangeEn" min="10" max="90" value="45" style="cursor: pointer;">
-    <span id="sineAmpDisplayEn" style="font-family: monospace; font-weight: bold; color: var(--accent, #059669);">45</span>
+    <span id="sineAmpDisplayEn" style="font-family: monospace; font-weight: 600; color: var(--text-primary, #18181b);">45</span>
   </div>
-  <canvas id="sineWaveCanvasEn" width="540" height="90" style="width: 100%; max-width: 540px; height: 90px; background: #0f172a; border-radius: 6px; display: block;"></canvas>
+  <canvas id="sineWaveCanvasEn" width="540" height="90" style="width: 100%; max-width: 540px; height: 90px; background: #18181b; border-radius: 8px; display: block;"></canvas>
   <script>
     (function() {
       const canvas = document.getElementById('sineWaveCanvasEn');
@@ -123,8 +123,14 @@ With `unsafe: true` enabled, `<canvas>`, `<input>`, and `<script>` blocks work i
       const display = document.getElementById('sineAmpDisplayEn');
       function draw() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.strokeStyle = '#10b981';
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, 45);
+        ctx.lineTo(canvas.width, 45);
+        ctx.stroke();
+        ctx.strokeStyle = '#60a5fa';
+        ctx.lineWidth = 2;
         ctx.beginPath();
         const amp = slider ? Number(slider.value) : 45;
         for (let x = 0; x < canvas.width; x++) {

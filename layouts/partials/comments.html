@@ -1,0 +1,38 @@
+{{- $g := site.Params.giscus -}}
+{{- if and $g $g.enabled (ne .Params.comments false) $g.repo $g.repoId $g.category $g.categoryId -}}
+  {{- $lang := $g.lang | default .Lang -}}
+  {{- $lightTheme := $g.lightTheme | default "noborder_light" -}}
+  {{- $darkTheme := $g.darkTheme | default "noborder_dark" -}}
+  <section class="post-comments" aria-label="{{ i18n "comments" | default "Comments" }}"
+    data-giscus-light="{{ $lightTheme }}"
+    data-giscus-dark="{{ $darkTheme }}">
+    <h2 class="comments-title">{{ i18n "comments" | default "Comments" }}</h2>
+    <div class="giscus" id="giscusContainer"></div>
+    <script>
+      (function () {
+        var container = document.getElementById('giscusContainer');
+        if (!container) return;
+        var theme = document.documentElement.getAttribute('data-theme') === 'dark'
+          ? {{ $darkTheme | jsonify | safeJS }}
+          : {{ $lightTheme | jsonify | safeJS }};
+        var s = document.createElement('script');
+        s.src = 'https://giscus.app/client.js';
+        s.async = true;
+        s.crossOrigin = 'anonymous';
+        s.setAttribute('data-repo', {{ $g.repo | jsonify | safeJS }});
+        s.setAttribute('data-repo-id', {{ $g.repoId | jsonify | safeJS }});
+        s.setAttribute('data-category', {{ $g.category | jsonify | safeJS }});
+        s.setAttribute('data-category-id', {{ $g.categoryId | jsonify | safeJS }});
+        s.setAttribute('data-mapping', {{ ($g.mapping | default "pathname") | jsonify | safeJS }});
+        s.setAttribute('data-strict', {{ ($g.strict | default "0") | jsonify | safeJS }});
+        s.setAttribute('data-reactions-enabled', {{ ($g.reactionsEnabled | default "1") | jsonify | safeJS }});
+        s.setAttribute('data-emit-metadata', {{ ($g.emitMetadata | default "0") | jsonify | safeJS }});
+        s.setAttribute('data-input-position', {{ ($g.inputPosition | default "bottom") | jsonify | safeJS }});
+        s.setAttribute('data-theme', theme);
+        s.setAttribute('data-lang', {{ $lang | jsonify | safeJS }});
+        s.setAttribute('data-loading', 'lazy');
+        container.appendChild(s);
+      })();
+    </script>
+  </section>
+{{- end -}}

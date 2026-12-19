@@ -21,7 +21,20 @@
       html.setAttribute('data-theme', next);
       localStorage.setItem('theme', next);
       reRenderMermaid(next);
+      syncGiscusTheme(next);
     });
+  }
+
+  function syncGiscusTheme(theme) {
+    var iframe = document.querySelector('iframe.giscus-frame');
+    if (!iframe || !iframe.contentWindow) return;
+    var section = document.querySelector('.post-comments');
+    var lightTheme = (section && section.getAttribute('data-giscus-light')) || 'noborder_light';
+    var darkTheme = (section && section.getAttribute('data-giscus-dark')) || 'noborder_dark';
+    iframe.contentWindow.postMessage(
+      { giscus: { setConfig: { theme: theme === 'dark' ? darkTheme : lightTheme } } },
+      'https://giscus.app'
+    );
   }
 
   function reRenderMermaid(theme) {
@@ -366,19 +379,18 @@
     });
   }
 
-  /* 8. Tag search & sort on /tags/ */
+  /* 8. Tag search on /tags/ (fixed alphabetical order) */
   function initTagFilter() {
     var searchInput = document.getElementById('tagSearchInput');
     var cloud = document.getElementById('tagCloud');
     var sectionsWrap = document.getElementById('tagSections');
-    if (!cloud || !sectionsWrap) return;
+    if (!searchInput || !cloud || !sectionsWrap) return;
 
     var pills = Array.prototype.slice.call(cloud.querySelectorAll('.tag-pill'));
     var sections = Array.prototype.slice.call(sectionsWrap.querySelectorAll('.tag-section'));
-    var sortBtns = document.querySelectorAll('.tag-sort-btn');
 
-    function applyFilter() {
-      var q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+    searchInput.addEventListener('input', function () {
+      var q = searchInput.value.trim().toLowerCase();
       pills.forEach(function (el) {
         var match = !q || (el.getAttribute('data-name') || '').indexOf(q) !== -1;
         el.style.display = match ? '' : 'none';
@@ -386,31 +398,6 @@
       sections.forEach(function (el) {
         var match = !q || (el.getAttribute('data-name') || '').indexOf(q) !== -1;
         el.style.display = match ? '' : 'none';
-      });
-    }
-
-    function applySort(mode) {
-      function cmp(a, b) {
-        if (mode === 'name') {
-          return (a.getAttribute('data-name') || '').localeCompare(b.getAttribute('data-name') || '');
-        }
-        var diff = (parseInt(b.getAttribute('data-count'), 10) || 0) - (parseInt(a.getAttribute('data-count'), 10) || 0);
-        if (diff !== 0) return diff;
-        return (a.getAttribute('data-name') || '').localeCompare(b.getAttribute('data-name') || '');
-      }
-      pills.sort(cmp).forEach(function (el) { cloud.appendChild(el); });
-      sections.sort(cmp).forEach(function (el) { sectionsWrap.appendChild(el); });
-    }
-
-    if (searchInput) {
-      searchInput.addEventListener('input', applyFilter);
-    }
-
-    sortBtns.forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        sortBtns.forEach(function (b) { b.classList.remove('active'); });
-        btn.classList.add('active');
-        applySort(btn.getAttribute('data-sort') || 'count');
       });
     });
   }

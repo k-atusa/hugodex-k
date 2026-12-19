@@ -5,10 +5,7 @@
 <div class="list-layout">
   <header class="page-header">
     <div class="page-header-main">
-      <div class="page-title-row">
-        <h1 class="page-title">{{ .Title }}</h1>
-        <span class="header-count">{{ len $pages }}{{ i18n "post_count_unit" }}</span>
-      </div>
+      <h1 class="page-title">{{ .Title }}</h1>
       {{ with .Description }}
         <p class="page-desc">{{ . }}</p>
       {{ end }}

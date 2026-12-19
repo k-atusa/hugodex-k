@@ -11,12 +11,11 @@ table_of_contents: "목차"
 updated_on: "수정"
 minute: "분 읽기"
 post_count_unit: "편"
+comments: "댓글"
 
 tag_list: "태그"
 category_list: "카테고리"
 tag_search_placeholder: "태그 필터"
-sort_count: "인기순"
-sort_name: "이름순"
 
 prev_post: "이전 글"
 next_post: "다음 글"

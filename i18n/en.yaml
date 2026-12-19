@@ -11,12 +11,11 @@ table_of_contents: "Contents"
 updated_on: "Updated"
 minute: "min read"
 post_count_unit: " posts"
+comments: "Comments"
 
 tag_list: "Tags"
 category_list: "Categories"
 tag_search_placeholder: "Filter tags"
-sort_count: "Popular"
-sort_name: "Name"
 
 prev_post: "Previous"
 next_post: "Next"
