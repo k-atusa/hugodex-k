@@ -9,33 +9,16 @@
 {{- end -}}
 
 <div class="categories-layout">
-  <header class="list-header">
-    <h1 class="list-title">{{ i18n "nav_categories" }}</h1>
-    <span class="header-count">{{ len $categories }}</span>
+  <header class="page-header">
+    <div class="page-header-main">
+      <div class="page-title-row">
+        <h1 class="page-title">{{ i18n "nav_categories" }}</h1>
+        <span class="header-count">{{ len $categories }}</span>
+      </div>
+    </div>
   </header>
 
   {{ if or (gt (len $categories) 0) (gt (len $uncategorized) 0) }}
-    <nav class="folder-rail" aria-label="{{ i18n "category_list" }}">
-      {{ range $categories }}
-        <a href="{{ .Page.RelPermalink }}" class="folder-chip">
-          <svg class="icon-folder" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-          </svg>
-          <span>{{ .Page.LinkTitle }}</span>
-          <span class="chip-count">{{ .Count }}</span>
-        </a>
-      {{ end }}
-      {{ if gt (len $uncategorized) 0 }}
-        <a href="#folder-uncategorized" class="folder-chip">
-          <svg class="icon-folder" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-          </svg>
-          <span>{{ i18n "uncategorized" | default "Uncategorized" }}</span>
-          <span class="chip-count">{{ len $uncategorized }}</span>
-        </a>
-      {{ end }}
-    </nav>
-
     <div class="folder-tree">
       {{ range $categories }}
         <section class="folder-group is-open">
@@ -50,17 +33,17 @@
               <span class="folder-name">{{ .Page.LinkTitle }}</span>
               <span class="folder-count">{{ .Count }}</span>
             </button>
-            <a href="{{ .Page.RelPermalink }}" class="folder-open-link">{{ .Page.LinkTitle }} &rarr;</a>
+            <a href="{{ .Page.RelPermalink }}" class="folder-open-link">{{ i18n "view_all" | default "View all" }} &rarr;</a>
           </div>
 
           <ul class="folder-entries">
             {{ range .Pages.ByDate.Reverse }}
               <li class="folder-entry">
-                <time datetime="{{ .Date.Format "2006-01-02" }}" class="entry-date">{{ .Date.Format "2006-01-02" }}</time>
                 <a href="{{ .RelPermalink }}" class="entry-link">{{ .Title }}</a>
                 {{ if .Draft }}
                   <span class="visibility-badge hidden">{{ i18n "hidden_badge" | default "Private" }}</span>
                 {{ end }}
+                <time datetime="{{ .Date.Format "2006-01-02" }}" class="entry-date">{{ .Date.Format "2006-01-02" }}</time>
               </li>
             {{ end }}
           </ul>
@@ -85,11 +68,11 @@
           <ul class="folder-entries">
             {{ range $uncategorized }}
               <li class="folder-entry">
-                <time datetime="{{ .Date.Format "2006-01-02" }}" class="entry-date">{{ .Date.Format "2006-01-02" }}</time>
                 <a href="{{ .RelPermalink }}" class="entry-link">{{ .Title }}</a>
                 {{ if .Draft }}
                   <span class="visibility-badge hidden">{{ i18n "hidden_badge" | default "Private" }}</span>
                 {{ end }}
+                <time datetime="{{ .Date.Format "2006-01-02" }}" class="entry-date">{{ .Date.Format "2006-01-02" }}</time>
               </li>
             {{ end }}
           </ul>

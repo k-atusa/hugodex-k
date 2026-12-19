@@ -10,15 +10,11 @@ mermaid: true
 
 Reference post covering KaTeX math, Mermaid diagrams, inline SVG, HTML widgets, images, code blocks, callouts, tables, and tabs.
 
----
-
 ## 1. Images and Thumbnails
 
 `image.jpg` in this bundle is resized to a `512x320` WebP thumbnail on list pages while rendering at full size inside the article.
 
 ![Showcase Test Image](image.jpg)
-
----
 
 ## 2. LaTeX Math (KaTeX)
 
@@ -54,8 +50,6 @@ x^2 \sin\left(\frac{1}{x}\right), & x \neq 0 \\
 \end{cases}
 $$
 
----
-
 ## 3. Diagrams (Mermaid)
 
 ### 3.1 Flowchart
@@ -87,30 +81,26 @@ sequenceDiagram
     Front->>User: Display "Saved" status
 ```
 
----
-
 ## 4. Inline SVG
 
 Raw `<svg>` elements can be embedded directly in Markdown and scale via `viewBox`.
 
-<svg viewBox="0 0 540 120" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width: 100%; height: auto; margin: 1.5rem auto; display: block;">
-  <rect x="10" y="25" width="140" height="70" rx="8" fill="var(--bg-secondary, #f8fafc)" stroke="var(--border-color, #cbd5e1)" stroke-width="2"/>
-  <text x="80" y="65" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-primary, #0f172a)">Client</text>
-  
-  <line x1="150" y1="60" x2="215" y2="60" stroke="var(--accent, #059669)" stroke-width="2" stroke-dasharray="4"/>
-  <polygon points="215,55 225,60 215,65" fill="var(--accent, #059669)"/>
-  
-  <rect x="225" y="25" width="150" height="70" rx="8" fill="var(--bg-secondary, #f8fafc)" stroke="var(--accent, #059669)" stroke-width="2"/>
-  <text x="300" y="65" text-anchor="middle" font-size="13" font-weight="600" fill="var(--accent, #059669)">API Gateway</text>
-  
-  <line x1="375" y1="60" x2="440" y2="60" stroke="var(--accent, #059669)" stroke-width="2"/>
-  <polygon points="440,55 450,60 440,65" fill="var(--accent, #059669)"/>
-  
-  <rect x="450" y="25" width="80" height="70" rx="8" fill="var(--bg-secondary, #f8fafc)" stroke="var(--border-color, #cbd5e1)" stroke-width="2"/>
-  <text x="490" y="65" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-primary, #0f172a)">Database</text>
-</svg>
+<svg viewBox="0 0 540 116" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width: 100%; height: auto; margin: 1.5rem auto; display: block;">
+  <rect x="8" y="22" width="144" height="72" rx="12" fill="var(--bg-secondary, #f3f6f4)"/>
+  <text x="80" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-primary, #111a16)">Client</text>
 
----
+  <line x1="158" y1="58" x2="212" y2="58" stroke="var(--accent, #059669)" stroke-width="2" stroke-dasharray="4 4"/>
+  <polygon points="212,53 222,58 212,63" fill="var(--accent, #059669)"/>
+
+  <rect x="228" y="22" width="144" height="72" rx="12" fill="var(--accent-soft, rgba(5,150,105,0.1))"/>
+  <text x="300" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="var(--accent-text, #046c4e)">API Gateway</text>
+
+  <line x1="378" y1="58" x2="424" y2="58" stroke="var(--accent, #059669)" stroke-width="2"/>
+  <polygon points="424,53 434,58 424,63" fill="var(--accent, #059669)"/>
+
+  <rect x="440" y="22" width="92" height="72" rx="12" fill="var(--bg-secondary, #f3f6f4)"/>
+  <text x="486" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-primary, #111a16)">DB</text>
+</svg>
 
 ## 5. Interactive HTML Widget
 
@@ -155,8 +145,6 @@ With `unsafe: true` enabled, `<canvas>`, `<input>`, and `<script>` blocks work i
   </script>
 </div>
 
----
-
 ## 6. Code Blocks
 
 Use the copy button in the header to copy code.
@@ -174,8 +162,6 @@ def quicksort(arr: list[int]) -> list[int]:
 print(quicksort([3, 6, 8, 10, 1, 2, 1]))
 ```
 
----
-
 ## 7. Callouts
 
 {{< callout type="theorem" title="Pythagorean Theorem" >}}
@@ -189,8 +175,6 @@ $$
 Adding an image to a post bundle generates a `512x320` thumbnail from the first image.
 {{< /callout >}}
 
----
-
 ## 8. Table
 
 | Component | Technology | Role |
@@ -199,8 +183,6 @@ Adding an image to a post bundle generates a `512x320` thumbnail from the first 
 | Math | KaTeX | Bundled LaTeX rendering |
 | Diagrams | Mermaid / SVG | Text-based diagrams and vector graphics |
 | Local Server | Python 3 (`dev.py`) | Zero-dependency editing server |
-
----
 
 ## 9. Tabs
 

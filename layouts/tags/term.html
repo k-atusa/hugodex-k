@@ -3,16 +3,17 @@
 {{- $paginator := .Paginate $pages 30 -}}
 
 <div class="tags-layout">
-  <header class="list-header">
-    <div class="breadcrumb">
-      <a href="{{ "tags/" | relLangURL }}">{{ i18n "nav_tags" }}</a>
-      <span class="breadcrumb-sep">/</span>
-      <span>#{{ .Title }}</span>
+  <header class="page-header">
+    <div class="page-header-main">
+      <div class="breadcrumb">
+        <a href="{{ "tags/" | relLangURL }}">&larr; {{ i18n "nav_tags" }}</a>
+      </div>
+      <div class="page-title-row">
+        <h1 class="page-title"><span class="title-hash">#</span>{{ .Title }}</h1>
+        <span class="header-count">{{ len $pages }}{{ i18n "post_count_unit" }}</span>
+      </div>
     </div>
-    <div class="list-title-row">
-      <h1 class="list-title">#{{ .Title }}</h1>
-      <span class="header-count">{{ len $pages }}{{ i18n "post_count_unit" }}</span>
-    </div>
+    {{ partial "view-switcher.html" . }}
   </header>
 
   {{ with site.Taxonomies.tags.ByCount }}
@@ -27,11 +28,6 @@
       {{ end }}
     </nav>
   {{ end }}
-
-  <div class="list-toolbar">
-    <span class="list-count"></span>
-    {{ partial "view-switcher.html" . }}
-  </div>
 
   <div class="posts-stream" id="postsStream" data-view="list">
     {{ range $paginator.Pages }}

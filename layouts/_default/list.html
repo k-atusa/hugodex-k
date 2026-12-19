@@ -3,17 +3,18 @@
 {{- $paginator := .Paginate $pages 30 -}}
 
 <div class="list-layout">
-  <header class="list-header">
-    <h1 class="list-title">{{ .Title }}</h1>
-    {{ with .Description }}
-      <p class="list-desc">{{ . }}</p>
-    {{ end }}
-  </header>
-
-  <div class="list-toolbar">
-    <span class="list-count">{{ len $pages }}{{ i18n "post_count_unit" }}</span>
+  <header class="page-header">
+    <div class="page-header-main">
+      <div class="page-title-row">
+        <h1 class="page-title">{{ .Title }}</h1>
+        <span class="header-count">{{ len $pages }}{{ i18n "post_count_unit" }}</span>
+      </div>
+      {{ with .Description }}
+        <p class="page-desc">{{ . }}</p>
+      {{ end }}
+    </div>
     {{ partial "view-switcher.html" . }}
-  </div>
+  </header>
 
   <div class="posts-stream" id="postsStream" data-view="list">
     {{ range $paginator.Pages }}

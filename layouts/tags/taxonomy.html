@@ -2,18 +2,24 @@
 {{- $tags := site.Taxonomies.tags.ByCount -}}
 
 <div class="tags-layout">
-  <header class="list-header">
-    <h1 class="list-title">{{ i18n "nav_tags" }}</h1>
-    <span class="header-count">{{ len $tags }}</span>
+  <header class="page-header">
+    <div class="page-header-main">
+      <div class="page-title-row">
+        <h1 class="page-title">{{ i18n "nav_tags" }}</h1>
+        <span class="header-count">{{ len $tags }}</span>
+      </div>
+    </div>
+    {{ if gt (len $tags) 0 }}
+      <div class="tag-sort-group" role="group">
+        <button type="button" class="tag-sort-btn active" data-sort="count">{{ i18n "sort_count" | default "Popular" }}</button>
+        <button type="button" class="tag-sort-btn" data-sort="name">{{ i18n "sort_name" | default "Name" }}</button>
+      </div>
+    {{ end }}
   </header>
 
   {{ if gt (len $tags) 0 }}
     <div class="tag-controls">
       <input type="search" id="tagSearchInput" class="tag-search-input" placeholder="{{ i18n "tag_search_placeholder" | default "Filter tags" }}" aria-label="{{ i18n "tag_search_placeholder" | default "Filter tags" }}">
-      <div class="tag-sort-group" role="group">
-        <button type="button" class="tag-sort-btn active" data-sort="count">{{ i18n "sort_count" | default "Most posts" }}</button>
-        <button type="button" class="tag-sort-btn" data-sort="name">{{ i18n "sort_name" | default "Name" }}</button>
-      </div>
     </div>
 
     <div class="tag-cloud" id="tagCloud">
@@ -37,11 +43,11 @@
           <ul class="tag-entries">
             {{ range .Pages.ByDate.Reverse }}
               <li class="tag-entry">
-                <time datetime="{{ .Date.Format "2006-01-02" }}" class="entry-date">{{ .Date.Format "2006-01-02" }}</time>
                 <a href="{{ .RelPermalink }}" class="entry-link">{{ .Title }}</a>
                 {{ if .Draft }}
                   <span class="visibility-badge hidden">{{ i18n "hidden_badge" | default "Private" }}</span>
                 {{ end }}
+                <time datetime="{{ .Date.Format "2006-01-02" }}" class="entry-date">{{ .Date.Format "2006-01-02" }}</time>
               </li>
             {{ end }}
           </ul>

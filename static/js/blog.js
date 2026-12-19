@@ -28,12 +28,15 @@
     if (typeof mermaid === 'undefined') return;
     var nodes = document.querySelectorAll('.mermaid');
     if (!nodes.length) return;
-    mermaid.initialize({
-      startOnLoad: false,
-      theme: theme === 'dark' ? 'dark' : 'neutral',
-      securityLevel: 'loose',
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard", Roboto, sans-serif'
-    });
+    var cfg = typeof window.getHugodexMermaidConfig === 'function'
+      ? window.getHugodexMermaidConfig(theme)
+      : {
+          startOnLoad: false,
+          theme: theme === 'dark' ? 'dark' : 'neutral',
+          securityLevel: 'loose',
+          fontFamily: '"Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+        };
+    mermaid.initialize(cfg);
     nodes.forEach(function (el) {
       var src = el.getAttribute('data-mermaid-src');
       if (!src) return;

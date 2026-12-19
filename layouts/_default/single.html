@@ -16,12 +16,8 @@
 
 <article class="post-single{{ if $hasToc }} has-toc{{ end }}">
   <header class="post-header">
-    <div class="post-meta-top">
-      <time datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}" class="post-date">
-        {{ .Date.Format "2006-01-02" }}
-      </time>
+    <div class="post-meta-row">
       {{ if $catName }}
-        <span class="meta-sep">/</span>
         <a href="{{ $catUrl }}" class="post-category">
           <svg class="icon-folder" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
@@ -29,25 +25,24 @@
           <span>{{ $catName }}</span>
         </a>
       {{ end }}
+      <time datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}" class="post-date">
+        {{ .Date.Format "2006-01-02" }}
+      </time>
+      <span class="post-reading-time">{{ .ReadingTime }}{{ i18n "minute" }}</span>
+      {{ if ne (.Date.Format "2006-01-02") (.Lastmod.Format "2006-01-02") }}
+        <span class="post-lastmod">{{ i18n "updated_on" }} {{ .Lastmod.Format "2006-01-02" }}</span>
+      {{ end }}
       {{ if .Draft }}
         <span class="visibility-badge hidden">{{ i18n "hidden_badge" | default "Private" }}</span>
       {{ end }}
     </div>
 
     <h1 class="post-title">{{ .Title }}</h1>
-
-    <div class="post-meta-sub">
-      <span class="post-reading-time">{{ .ReadingTime }}{{ i18n "minute" }}</span>
-      {{ if ne (.Date.Format "2006-01-02") (.Lastmod.Format "2006-01-02") }}
-        <span class="meta-sep">&middot;</span>
-        <span class="post-lastmod">{{ i18n "updated_on" }}: {{ .Lastmod.Format "2006-01-02" }}</span>
-      {{ end }}
-    </div>
   </header>
 
   <div class="post-content-wrap">
     {{ if $hasToc }}
-      <details class="toc-inline" open>
+      <details class="toc-inline">
         <summary class="toc-title">{{ i18n "table_of_contents" }}</summary>
         <div class="toc-content">
           {{ .TableOfContents }}
@@ -75,7 +70,6 @@
     {{- $tagTerms := .GetTerms "tags" -}}
     {{- if gt (len $tagTerms) 0 -}}
       <div class="post-tags">
-        <span class="tags-label">{{ i18n "tag_list" }}</span>
         {{ range $tagTerms }}
           <a href="{{ .RelPermalink }}" class="tag-pill tag-pill--sm">#{{ .LinkTitle }}</a>
         {{ end }}
@@ -83,7 +77,6 @@
     {{- else -}}
       {{- with .Params.tags -}}
         <div class="post-tags">
-          <span class="tags-label">{{ i18n "tag_list" }}</span>
           {{ range . }}
             <a href="{{ printf "tags/%s/" (. | urlize) | relLangURL }}" class="tag-pill tag-pill--sm">#{{ . }}</a>
           {{ end }}

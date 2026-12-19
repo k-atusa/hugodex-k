@@ -2,40 +2,39 @@
 {{- $pages := where site.RegularPages.ByDate.Reverse "Type" "in" (slice "posts" "post") -}}
 {{- $paginator := .Paginate $pages 30 -}}
 
-<div class="home-layout">
-  <header class="home-intro">
-    <h1 class="home-title">{{ site.Title }}</h1>
-    {{ with site.Params.description }}
-      <p class="home-desc">{{ . }}</p>
-    {{ end }}
-  </header>
-
-  <section class="home-posts">
-    <div class="list-toolbar">
-      <span class="list-count">{{ len $pages }}{{ i18n "post_count_unit" }}</span>
-      {{ partial "view-switcher.html" . }}
-    </div>
-
-    <div class="posts-stream" id="postsStream" data-view="list">
-      {{ range $paginator.Pages }}
-        {{ partial "post-card.html" . }}
-      {{ else }}
-        <p class="empty-text">{{ i18n "no_posts" }}</p>
+<div class="list-layout">
+  <header class="page-header">
+    <div class="page-header-main">
+      <div class="page-title-row">
+        <h1 class="page-title">{{ i18n "nav_posts" }}</h1>
+        <span class="header-count">{{ len $pages }}{{ i18n "post_count_unit" }}</span>
+      </div>
+      {{ with site.Params.description }}
+        <p class="page-desc">{{ . }}</p>
       {{ end }}
     </div>
+    {{ partial "view-switcher.html" . }}
+  </header>
 
-    {{ with $paginator.Next }}
-      <div id="infiniteScrollTrigger" data-next-url="{{ .URL }}"></div>
-      <div id="infiniteScrollLoader" class="infinite-loader">
-        <span class="loader-text">{{ i18n "loading_more" | default "Loading..." }}</span>
-      </div>
+  <div class="posts-stream" id="postsStream" data-view="list">
+    {{ range $paginator.Pages }}
+      {{ partial "post-card.html" . }}
+    {{ else }}
+      <p class="empty-text">{{ i18n "no_posts" }}</p>
     {{ end }}
+  </div>
 
-    <noscript>
-      <div class="pagination-fallback">
-        {{ template "_internal/pagination.html" . }}
-      </div>
-    </noscript>
-  </section>
+  {{ with $paginator.Next }}
+    <div id="infiniteScrollTrigger" data-next-url="{{ .URL }}"></div>
+    <div id="infiniteScrollLoader" class="infinite-loader">
+      <span class="loader-text">{{ i18n "loading_more" | default "Loading..." }}</span>
+    </div>
+  {{ end }}
+
+  <noscript>
+    <div class="pagination-fallback">
+      {{ template "_internal/pagination.html" . }}
+    </div>
+  </noscript>
 </div>
 {{ end }}

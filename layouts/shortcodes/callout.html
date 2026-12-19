@@ -1,17 +1,18 @@
 {{- $type := .Get "type" | default (.Get 0 | default "note") -}}
 {{- $title := .Get "title" | default (.Get 1) -}}
-{{- $defaultTitle := "Note" -}}
+{{- $isKo := eq .Page.Lang "ko" -}}
+{{- $defaultTitle := cond $isKo "참고" "Note" -}}
 
 {{- if eq $type "theorem" -}}
-  {{- $defaultTitle = "Theorem" -}}
+  {{- $defaultTitle = cond $isKo "정리" "Theorem" -}}
 {{- else if eq $type "definition" -}}
-  {{- $defaultTitle = "Definition" -}}
+  {{- $defaultTitle = cond $isKo "정의" "Definition" -}}
 {{- else if eq $type "proof" -}}
-  {{- $defaultTitle = "Proof" -}}
+  {{- $defaultTitle = cond $isKo "증명" "Proof" -}}
 {{- else if eq $type "tip" -}}
-  {{- $defaultTitle = "Tip" -}}
+  {{- $defaultTitle = cond $isKo "팁" "Tip" -}}
 {{- else if eq $type "warning" -}}
-  {{- $defaultTitle = "Warning" -}}
+  {{- $defaultTitle = cond $isKo "주의" "Warning" -}}
 {{- else -}}
   {{- $type = "note" -}}
 {{- end -}}

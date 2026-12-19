@@ -68,15 +68,15 @@
   function cacheElements() {
     var ids = [
       'sidebarToggleBtn', 'blogHomeLink', 'currentSlugDisplay',
-      'visibilityToggleBtn', 'visibilityText', 'langKoBtn', 'langEnBtn',
-      'syncStatusDot', 'syncStatusText', 'themeToggleBtn',
+      'visibilityToggleBtn', 'visibilityText', 'langSeg', 'langKoBtn', 'langEnBtn',
+      'saveState', 'syncStatusDot', 'syncStatusText', 'themeToggleBtn',
       'newPostBtn', 'deletePostBtn', 'savePostBtn',
       'sidebarPane', 'sidebarCount', 'postSearchInput', 'sidebarTagBar', 'postList',
       'postTitleInput', 'postCategoryInput', 'categorySuggestions', 'postTagsInput',
       'metaDrawerBtn', 'assetsDrawerBtn', 'assetCount',
       'metaDrawer', 'postDateInput', 'postDescInput', 'postMathCheck', 'postMermaidCheck', 'deleteLangBtn',
       'assetsDrawer', 'drawerUploadBtn', 'assetsGrid',
-      'uploadImageBtn', 'imageFileInput',
+      'toolbarScroll', 'uploadImageBtn', 'imageFileInput',
       'codeMenuBtn', 'codeMenu', 'calloutMenuBtn', 'calloutMenu',
       'quickMathBtn', 'quickMermaidBtn', 'quickTabsBtn', 'quickSvgBtn', 'quickInteractiveBtn',
       'splitWorkspace', 'editorPane', 'editorSurface', 'lineGutter', 'markdownEditor',
@@ -304,15 +304,15 @@
 
     el.quickSvgBtn.addEventListener('click', function () {
       insertBlock(
-        '\n<svg viewBox="0 0 480 110" width="100%" xmlns="http://www.w3.org/2000/svg">\n' +
-        '  <rect x="10" y="20" width="120" height="64" rx="6" fill="var(--bg-secondary)" stroke="var(--border-strong)" stroke-width="1.5"/>\n' +
-        '  <text x="70" y="57" text-anchor="middle" font-size="13" fill="var(--text-primary)">Client</text>\n' +
-        '  <line x1="130" y1="52" x2="180" y2="52" stroke="var(--accent)" stroke-width="1.5"/>\n' +
-        '  <rect x="180" y="20" width="120" height="64" rx="6" fill="var(--bg-secondary)" stroke="var(--accent)" stroke-width="1.5"/>\n' +
-        '  <text x="240" y="57" text-anchor="middle" font-size="13" fill="var(--accent)">Server</text>\n' +
-        '  <line x1="300" y1="52" x2="350" y2="52" stroke="var(--accent)" stroke-width="1.5"/>\n' +
-        '  <rect x="350" y="20" width="120" height="64" rx="6" fill="var(--bg-secondary)" stroke="var(--border-strong)" stroke-width="1.5"/>\n' +
-        '  <text x="410" y="57" text-anchor="middle" font-size="13" fill="var(--text-primary)">DB</text>\n' +
+        '\n<svg viewBox="0 0 480 108" width="100%" xmlns="http://www.w3.org/2000/svg">\n' +
+        '  <rect x="8" y="20" width="124" height="68" rx="12" fill="var(--bg-secondary)"/>\n' +
+        '  <text x="70" y="59" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-primary)">Client</text>\n' +
+        '  <line x1="138" y1="54" x2="174" y2="54" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 4"/>\n' +
+        '  <rect x="178" y="20" width="124" height="68" rx="12" fill="var(--accent-soft)"/>\n' +
+        '  <text x="240" y="59" text-anchor="middle" font-size="13" font-weight="600" fill="var(--accent-text)">Server</text>\n' +
+        '  <line x1="308" y1="54" x2="344" y2="54" stroke="var(--accent)" stroke-width="2"/>\n' +
+        '  <rect x="348" y="20" width="124" height="68" rx="12" fill="var(--bg-secondary)"/>\n' +
+        '  <text x="410" y="59" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-primary)">DB</text>\n' +
         '</svg>\n'
       );
     });
@@ -397,10 +397,13 @@
       }
     });
 
-    // Close menus on outside click / resize
+    // Close menus on outside click / resize / toolbar scroll
     document.addEventListener('click', function (e) {
       if (!e.target.closest('.tb-dropdown')) closeToolbarMenus();
     });
+    if (el.toolbarScroll) {
+      el.toolbarScroll.addEventListener('scroll', closeToolbarMenus, { passive: true });
+    }
     window.addEventListener('resize', function () {
       closeToolbarMenus();
       scheduleGutter();
@@ -492,7 +495,11 @@
         return;
       }
 
-      if (mod && key === 's') {
+      if (mod && e.shiftKey && key === 'b') {
+        e.preventDefault();
+        el.sidebarPane.classList.toggle('collapsed');
+        scheduleGutter();
+      } else if (mod && key === 's') {
         e.preventDefault();
         savePost(false);
       } else if (mod && key === '\\') {
@@ -971,7 +978,10 @@
     var hasSlug = Boolean(cp.slug);
 
     el.currentSlugDisplay.textContent = hasSlug ? cp.slug : '선택된 글 없음';
-    el.visibilityToggleBtn.disabled = !hasSlug;
+    el.visibilityToggleBtn.style.display = hasSlug ? 'inline-flex' : 'none';
+    el.langSeg.style.display = hasSlug ? 'inline-flex' : 'none';
+    el.savePostBtn.style.display = hasSlug ? 'inline-flex' : 'none';
+    el.saveState.style.display = hasSlug ? 'inline-flex' : 'none';
     el.deletePostBtn.style.display = hasSlug ? 'inline-flex' : 'none';
     el.filePathDisplay.textContent = hasSlug ? ('content/posts/' + cp.slug + '/' + (cp.lang === 'en' ? 'index.en.md' : 'index.md')) : '';
 
@@ -1020,7 +1030,7 @@
     updateMetrics();
     updateGutter();
     schedulePreview(0);
-    setSyncStatus('준비됨', 'synced');
+    setSyncStatus('', 'synced');
   }
 
   function markDirty() {
@@ -1056,6 +1066,14 @@
   function updateLangUI(lang) {
     el.langKoBtn.classList.toggle('active', lang !== 'en');
     el.langEnBtn.classList.toggle('active', lang === 'en');
+    var post = state.posts.find(function (p) { return p.slug === state.currentPost.slug; });
+    var langs = (post && Array.isArray(post.langs)) ? post.langs : [];
+    var hasKo = langs.indexOf('ko') !== -1 || (state.currentPost.lang === 'ko' && state.currentPost.existsOnDisk);
+    var hasEn = langs.indexOf('en') !== -1 || (state.currentPost.lang === 'en' && state.currentPost.existsOnDisk);
+    el.langKoBtn.classList.toggle('missing', Boolean(state.currentPost.slug && !hasKo));
+    el.langEnBtn.classList.toggle('missing', Boolean(state.currentPost.slug && !hasEn));
+    el.langKoBtn.title = hasKo ? '한국어 (index.md)' : '한국어 파일 새로 만들기';
+    el.langEnBtn.title = hasEn ? 'English (index.en.md)' : '영문 파일 새로 만들기';
   }
 
   function updateDeleteLangVisibility() {
@@ -1137,8 +1155,8 @@
           (state.sidebarMode !== 'categories' && p.category ? '<span class="item-cat">' + escapeHtml(p.category) + '</span>' : '') +
         '</div>' +
         '<div class="item-badges">' +
-          '<span class="badge-mini ' + (hidden ? 'vis-hidden' : 'vis-public') + '">' + (hidden ? '비공개' : '공개') + '</span>' +
-          langs.map(function (l) { return '<span class="badge-mini lang-tag">' + escapeHtml(l.toUpperCase()) + '</span>'; }).join('') +
+          (hidden ? '<span class="badge-mini vis-hidden">비공개</span>' : '') +
+          '<span>' + langs.map(function (l) { return escapeHtml(l.toUpperCase()); }).join(' · ') + '</span>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -1369,7 +1387,7 @@
   function renderPreview() {
     var raw = el.markdownEditor.value;
     if (!raw.trim()) {
-      el.livePreview.innerHTML = '<p class="preview-placeholder">미리보기</p>';
+      el.livePreview.innerHTML = '<p class="preview-placeholder">여기에 미리보기가 표시됩니다.</p>';
       return;
     }
 
@@ -1406,15 +1424,68 @@
       }
     }
 
-    // Mermaid (sequential to avoid ID races when rendering multiple diagrams)
+    // Mermaid (emerald-themed, sequential to avoid ID races)
     var mermaidNodes = Array.prototype.slice.call(el.livePreview.querySelectorAll('.mermaid'));
     if (mermaidNodes.length && typeof mermaid !== 'undefined') {
-      var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      var dark = document.documentElement.getAttribute('data-theme') === 'dark';
       mermaid.initialize({
         startOnLoad: false,
-        theme: isDark ? 'dark' : 'neutral',
+        theme: 'base',
         securityLevel: 'loose',
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard", Roboto, sans-serif'
+        fontFamily: '"Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif',
+        themeVariables: dark ? {
+          background: 'transparent',
+          primaryColor: '#152720',
+          primaryBorderColor: '#34d399',
+          primaryTextColor: '#edf5f1',
+          secondaryColor: '#131b18',
+          secondaryBorderColor: '#2d463c',
+          secondaryTextColor: '#cbd8d2',
+          tertiaryColor: '#111816',
+          tertiaryBorderColor: '#263830',
+          tertiaryTextColor: '#b7c7c0',
+          lineColor: '#34d399',
+          textColor: '#d7e4de',
+          mainBkg: '#152720',
+          nodeBorder: '#34d399',
+          clusterBkg: '#111816',
+          clusterBorder: '#263b32',
+          actorBkg: '#152720',
+          actorBorder: '#34d399',
+          actorTextColor: '#edf5f1',
+          actorLineColor: '#345245',
+          signalColor: '#6ee7b7',
+          signalTextColor: '#edf5f1',
+          noteBkgColor: '#1a2e26',
+          noteBorderColor: '#2f6a52',
+          noteTextColor: '#d7e4de'
+        } : {
+          background: 'transparent',
+          primaryColor: '#e7f5ee',
+          primaryBorderColor: '#059669',
+          primaryTextColor: '#0f241c',
+          secondaryColor: '#f3f6f4',
+          secondaryBorderColor: '#b9cfc4',
+          secondaryTextColor: '#24362e',
+          tertiaryColor: '#f8faf9',
+          tertiaryBorderColor: '#cfe0d7',
+          tertiaryTextColor: '#33463e',
+          lineColor: '#059669',
+          textColor: '#1d2b25',
+          mainBkg: '#e7f5ee',
+          nodeBorder: '#059669',
+          clusterBkg: '#f3f6f4',
+          clusterBorder: '#c4d8ce',
+          actorBkg: '#e7f5ee',
+          actorBorder: '#059669',
+          actorTextColor: '#0f241c',
+          actorLineColor: '#9ec2b2',
+          signalColor: '#047857',
+          signalTextColor: '#0f241c',
+          noteBkgColor: '#edf8f2',
+          noteBorderColor: '#6ee7b7',
+          noteTextColor: '#065f46'
+        }
       });
       mermaidNodes.reduce(function (chain, node) {
         return chain.then(function () {
@@ -1472,8 +1543,8 @@
     return '<div class="code-block" data-lang="' + escapeAttr(displayLang) + '">' +
       '<div class="code-header">' +
         '<div class="code-header-left">' +
-          (title ? '<span class="code-title">' + escapeHtml(title) + '</span>' : '') +
           '<span class="code-lang">' + escapeHtml(displayLang) + '</span>' +
+          (title ? '<span class="code-title">' + escapeHtml(title) + '</span>' : '') +
         '</div>' +
         '<button type="button" class="copy-code-btn">' + COPY_ICON + '<span class="copy-text">복사</span></button>' +
       '</div>' +
@@ -1584,28 +1655,7 @@
         continue;
       }
 
-      // 4. interactive / svg-inline shortcode
-      var scRaw = line.match(/^\s*\{\{<\s*(interactive|svg-inline)\b([^>]*)>\}\}\s*$/i);
-      if (scRaw) {
-        var scName = scRaw[1].toLowerCase();
-        var scTitleM = scRaw[2].match(/title="([^"]+)"/);
-        var scLines = [];
-        i++;
-        var scCloseRe = new RegExp('^\\s*\\{\\{<\\s*\\/' + scName + '\\s*>\\}\\}\\s*$', 'i');
-        while (i < lines.length && !scCloseRe.test(lines[i])) {
-          scLines.push(lines[i]);
-          i++;
-        }
-        if (i < lines.length) i++;
-        if (scName === 'interactive') {
-          out.push(stashToken('<div class="interactive-block">' + (scTitleM ? '<div class="interactive-caption">' + escapeHtml(scTitleM[1]) + '</div>' : '') + '<div class="interactive-body">' + scLines.join('\n') + '</div></div>', ctx.tokens));
-        } else {
-          out.push(stashToken('<div class="svg-inline-wrap">' + scLines.join('\n') + '</div>', ctx.tokens));
-        }
-        continue;
-      }
-
-      // 5. Raw <svg> block
+      // 4. Raw <svg> block
       if (/^\s*<svg\b/i.test(line)) {
         var svgLines = [line];
         if (!/<\/svg\s*>/i.test(line)) {

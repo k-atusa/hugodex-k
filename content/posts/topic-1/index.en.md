@@ -10,15 +10,11 @@ mermaid: true
 
 Maintaining a consistent replicated state across multiple machines despite network partitions, packet drops, and node failures is one of the foundational challenges in distributed systems.
 
----
-
 ## 1. Architecture Topology and Image
 
 Below is an illustration of the distributed cluster topology and post attachment:
 
 ![Distributed Cluster Topology](image.jpg)
-
----
 
 ## 2. Node State Transition Model
 
@@ -37,8 +33,6 @@ stateDiagram-v2
     Leader --> Follower: Discovers higher term in message
 ```
 
----
-
 ## 3. Quorum Formulation
 
 For a cluster of $N$ nodes, the minimum quorum $Q$ required to guarantee progress despite $f$ failures is:
@@ -53,8 +47,6 @@ $$
 \text{committed}(e, \tau) \implies \forall \tau' > \tau, \ e \in \text{log}(\text{leader}_{\tau'})
 $$
 {{< /callout >}}
-
----
 
 ## 4. Replication Pipeline
 

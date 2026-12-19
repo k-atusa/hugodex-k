@@ -1,4 +1,4 @@
-title: "Blog"
+title: "hugodex"
 baseURL: "/"
 defaultContentLanguage: "ko"
 defaultContentLanguageInSubdir: false
@@ -9,9 +9,9 @@ pagination:
   pagerSize: 30
 
 params:
-  author: "Author"
-  description: "기록과 엔지니어링 노트"
-  copyright: "© 2026"
+  author: "hugodex"
+  description: "엔지니어링 노트와 기록"
+  copyright: "© 2026 hugodex"
   math: true
   mermaid: true
 
@@ -27,16 +27,16 @@ languages:
     languageName: "한국어"
     languageCode: "ko-kr"
     weight: 1
-    title: "Blog"
+    title: "hugodex"
     params:
-      description: "기록과 엔지니어링 노트"
+      description: "엔지니어링 노트와 기록"
   en:
     languageName: "English"
     languageCode: "en-us"
     weight: 2
-    title: "Blog"
+    title: "hugodex"
     params:
-      description: "Notes and writing"
+      description: "Engineering notes & writing"
 
 markup:
   goldmark:

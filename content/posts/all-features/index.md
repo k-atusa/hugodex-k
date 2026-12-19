@@ -10,15 +10,11 @@ mermaid: true
 
 `hugodex-k`에서 지원하는 렌더링 요소(KaTeX, Mermaid, 인라인 SVG, HTML 위젯, 이미지, 코드 블록, 콜아웃, 표, 탭)를 확인하는 문서입니다.
 
----
-
 ## 1. 이미지 및 썸네일
 
 포스트 폴더의 `image.jpg`는 목록에서 `512x320` WebP 썸네일로 축소되고, 본문에는 원본이 표시됩니다.
 
 ![테스트 이미지](image.jpg)
-
----
 
 ## 2. LaTeX 수식 (KaTeX)
 
@@ -55,8 +51,6 @@ x^2 \sin\left(\frac{1}{x}\right), & x \neq 0 \\
 \end{cases}
 $$
 
----
-
 ## 3. 다이어그램 (Mermaid)
 
 ### 3.1 순서도 (Flowchart)
@@ -88,30 +82,26 @@ sequenceDiagram
     Front->>User: "저장 완료" 알림 표시
 ```
 
----
-
 ## 4. 인라인 SVG
 
 마크다운 본문에 `<svg>`를 직접 넣어 벡터 도식을 그릴 수 있습니다. `viewBox`를 지정하면 화면 크기에 맞춰 축소됩니다.
 
-<svg viewBox="0 0 540 120" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width: 100%; height: auto; margin: 1.5rem auto; display: block;">
-  <rect x="10" y="25" width="140" height="70" rx="8" fill="var(--bg-secondary, #f8fafc)" stroke="var(--border-color, #cbd5e1)" stroke-width="2"/>
-  <text x="80" y="65" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-primary, #0f172a)">클라이언트</text>
-  
-  <line x1="150" y1="60" x2="215" y2="60" stroke="var(--accent, #059669)" stroke-width="2" stroke-dasharray="4"/>
-  <polygon points="215,55 225,60 215,65" fill="var(--accent, #059669)"/>
-  
-  <rect x="225" y="25" width="150" height="70" rx="8" fill="var(--bg-secondary, #f8fafc)" stroke="var(--accent, #059669)" stroke-width="2"/>
-  <text x="300" y="65" text-anchor="middle" font-size="13" font-weight="600" fill="var(--accent, #059669)">API 게이트웨이</text>
-  
-  <line x1="375" y1="60" x2="440" y2="60" stroke="var(--accent, #059669)" stroke-width="2"/>
-  <polygon points="440,55 450,60 440,65" fill="var(--accent, #059669)"/>
-  
-  <rect x="450" y="25" width="80" height="70" rx="8" fill="var(--bg-secondary, #f8fafc)" stroke="var(--border-color, #cbd5e1)" stroke-width="2"/>
-  <text x="490" y="65" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-primary, #0f172a)">데이터베이스</text>
-</svg>
+<svg viewBox="0 0 540 116" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width: 100%; height: auto; margin: 1.5rem auto; display: block;">
+  <rect x="8" y="22" width="144" height="72" rx="12" fill="var(--bg-secondary, #f3f6f4)"/>
+  <text x="80" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-primary, #111a16)">클라이언트</text>
 
----
+  <line x1="158" y1="58" x2="212" y2="58" stroke="var(--accent, #059669)" stroke-width="2" stroke-dasharray="4 4"/>
+  <polygon points="212,53 222,58 212,63" fill="var(--accent, #059669)"/>
+
+  <rect x="228" y="22" width="144" height="72" rx="12" fill="var(--accent-soft, rgba(5,150,105,0.1))"/>
+  <text x="300" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="var(--accent-text, #046c4e)">API 게이트웨이</text>
+
+  <line x1="378" y1="58" x2="424" y2="58" stroke="var(--accent, #059669)" stroke-width="2"/>
+  <polygon points="424,53 434,58 424,63" fill="var(--accent, #059669)"/>
+
+  <rect x="440" y="22" width="92" height="72" rx="12" fill="var(--bg-secondary, #f3f6f4)"/>
+  <text x="486" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-primary, #111a16)">DB</text>
+</svg>
 
 ## 5. 인터랙티브 HTML 위젯
 
@@ -156,8 +146,6 @@ Goldmark의 `unsafe: true` 설정으로 본문에 `<canvas>`, `<input>`, `<scrip
   </script>
 </div>
 
----
-
 ## 6. 코드 블록 (Chroma)
 
 우측 상단 버튼으로 코드를 복사할 수 있습니다.
@@ -174,8 +162,6 @@ def quicksort(arr: list[int]) -> list[int]:
 
 print(quicksort([3, 6, 8, 10, 1, 2, 1]))
 ```
-
----
 
 ## 7. 콜아웃
 
@@ -194,8 +180,6 @@ $$
 긴 수식은 모바일 가독성을 위해 인라인 대신 `$$...$$` 블록으로 작성하세요.
 {{< /callout >}}
 
----
-
 ## 8. 표
 
 | 구성 요소 | 기술 | 설명 |
@@ -204,8 +188,6 @@ $$
 | 수식 | KaTeX | 로컬 번들 수식 렌더링 |
 | 다이어그램 | Mermaid / SVG | 텍스트 기반 다이어그램 및 벡터 그래픽 |
 | 로컬 서버 | Python 3 (`dev.py`) | 표준 라이브러리 기반 편집 서버 |
-
----
 
 ## 9. 탭 컴포넌트 (Tabs)
 

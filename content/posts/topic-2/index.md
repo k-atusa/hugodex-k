@@ -10,8 +10,6 @@ mermaid: false
 
 푸리에 해석(Fourier Analysis)은 복잡한 시간 영역의 신호를 여러 주파수를 갖는 정현파의 합으로 분해하여 해석하는 현대 신호 처리 및 수학의 핵심 도구입니다.
 
----
-
 ## 1. 연속 시간 푸리에 변환 (CTFT)
 
 연속 신호 $f(t) \in L^1(\mathbb{R})$에 대한 푸리에 변환 $\hat{f}(\xi)$ 및 그 역변환은 다음과 같이 정의됩니다:
@@ -30,8 +28,6 @@ $$
 \int_{-\infty}^{\infty} |f(t)|^2 \, dt = \int_{-\infty}^{\infty} |\hat{f}(\xi)|^2 \, d\xi
 $$
 {{< /callout >}}
-
----
 
 ## 2. 이산 푸리에 변환 (DFT)과 고속 알고리즘 (FFT)
 
@@ -53,8 +49,6 @@ def compute_fft(signal: np.ndarray, sample_rate: float):
     magnitudes = np.abs(np.fft.rfft(signal)) / n
     return freqs, magnitudes
 ```
-
----
 
 ## 3. 컨볼루션 정리 (Convolution Theorem)
 

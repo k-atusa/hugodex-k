@@ -45,52 +45,61 @@
         <img src="{{ $thumbUrl }}" alt="" width="512" height="320" loading="lazy" decoding="async" class="post-card-thumb">
       {{ else }}
         <div class="post-card-thumb-empty">
-          <span>{{ if $catName }}{{ $catName }}{{ else }}{{ .Date.Format "2006.01" }}{{ end }}</span>
+          <svg class="thumb-motif" viewBox="0 0 320 200" fill="none" aria-hidden="true">
+            <path d="M-10 138 C 60 88, 120 172, 195 112 C 250 68, 285 95, 330 62" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.26"/>
+            <path d="M-10 162 C 75 114, 140 192, 215 136 C 265 98, 295 120, 330 92" stroke="currentColor" stroke-width="1" stroke-opacity="0.16"/>
+            <circle cx="195" cy="112" r="3" fill="currentColor" fill-opacity="0.35"/>
+          </svg>
+          <span class="thumb-monogram">{{ .Date.Format "2006.01" }}</span>
         </div>
       {{ end }}
     </a>
   </div>
 
   <div class="post-card-body">
-    <div class="post-card-meta">
-      <time datetime="{{ .Date.Format "2006-01-02" }}" class="post-card-date">
-        {{ .Date.Format "2006-01-02" }}
-      </time>
+    <div class="post-card-main">
+      <h2 class="post-card-title">
+        <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+        {{ if .Draft }}
+          <span class="visibility-badge hidden">{{ i18n "hidden_badge" | default "Private" }}</span>
+        {{ end }}
+      </h2>
 
-      {{ if $catName }}
-        <span class="meta-sep">/</span>
-        <a href="{{ $catUrl }}" class="post-card-category">
-          <svg class="icon-folder" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-          </svg>
-          <span>{{ $catName }}</span>
-        </a>
-      {{ end }}
+      <div class="post-card-meta">
+        {{ if $catName }}
+          <a href="{{ $catUrl }}" class="post-card-category">
+            <svg class="icon-folder" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>{{ $catName }}</span>
+          </a>
+        {{ end }}
 
-      {{ if .Draft }}
-        <span class="visibility-badge hidden">{{ i18n "hidden_badge" | default "Private" }}</span>
-      {{ end }}
+        <time datetime="{{ .Date.Format "2006-01-02" }}" class="post-card-date post-card-date--inline">
+          {{ .Date.Format "2006-01-02" }}
+        </time>
+
+        {{- $tagTerms := .GetTerms "tags" -}}
+        {{- if gt (len $tagTerms) 0 -}}
+          <div class="post-card-tags">
+            {{ range $tagTerms }}
+              <a href="{{ .RelPermalink }}" class="tag-item">#{{ .LinkTitle }}</a>
+            {{ end }}
+          </div>
+        {{- else -}}
+          {{- with .Params.tags -}}
+            <div class="post-card-tags">
+              {{ range . }}
+                <a href="{{ printf "tags/%s/" (. | urlize) | relLangURL }}" class="tag-item">#{{ . }}</a>
+              {{ end }}
+            </div>
+          {{- end -}}
+        {{- end -}}
+      </div>
     </div>
 
-    <h2 class="post-card-title">
-      <a href="{{ .RelPermalink }}">{{ .Title }}</a>
-    </h2>
-
-    {{- $tagTerms := .GetTerms "tags" -}}
-    {{- if gt (len $tagTerms) 0 -}}
-      <div class="post-card-tags">
-        {{ range $tagTerms }}
-          <a href="{{ .RelPermalink }}" class="tag-item">#{{ .LinkTitle }}</a>
-        {{ end }}
-      </div>
-    {{- else -}}
-      {{- with .Params.tags -}}
-        <div class="post-card-tags">
-          {{ range . }}
-            <a href="{{ printf "tags/%s/" (. | urlize) | relLangURL }}" class="tag-item">#{{ . }}</a>
-          {{ end }}
-        </div>
-      {{- end -}}
-    {{- end -}}
+    <time datetime="{{ .Date.Format "2006-01-02" }}" class="post-card-date post-card-date--aside">
+      {{ .Date.Format "2006-01-02" }}
+    </time>
   </div>
 </article>
