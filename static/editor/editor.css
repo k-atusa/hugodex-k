@@ -21,11 +21,17 @@
   --accent-soft: rgba(4, 120, 87, 0.09);
   --accent-ring: rgba(4, 120, 87, 0.24);
 
-  /* Callouts: unified lime → green pair (warning stays amber) */
-  --callout-lime: #65a30d;
-  --callout-lime-bg: #f3f9e8;
-  --callout-green: #047857;
-  --callout-green-bg: #edf7f3;
+  /* Callouts — modern desaturated lime / emerald pair + amber warning */
+  --callout-lime: #3f7f22;
+  --callout-lime-bg: #f6faf2;
+  --callout-lime-border: #d7e7c8;
+  --callout-green: #0f7655;
+  --callout-green-bg: #f3faf7;
+  --callout-green-border: #cde6dc;
+  --callout-warn: #a15c07;
+  --callout-warn-bg: #fdf9f2;
+  --callout-warn-border: #eedbb8;
+  --selection-bg: rgba(4, 120, 87, 0.22);
   --warn: #b45309;
   --danger: #b91c1c;
   --danger-soft: rgba(185, 28, 28, 0.08);
@@ -54,11 +60,17 @@
   --accent-soft: rgba(52, 211, 153, 0.12);
   --accent-ring: rgba(52, 211, 153, 0.28);
 
-  /* Callouts: unified lime → green pair (warning stays amber) */
+  /* Callouts — modern desaturated lime / emerald pair + amber warning */
   --callout-lime: #a3e635;
-  --callout-lime-bg: rgba(163, 230, 53, 0.09);
+  --callout-lime-bg: rgba(132, 204, 22, 0.08);
+  --callout-lime-border: rgba(163, 230, 53, 0.22);
   --callout-green: #34d399;
-  --callout-green-bg: rgba(52, 211, 153, 0.10);
+  --callout-green-bg: rgba(52, 211, 153, 0.08);
+  --callout-green-border: rgba(52, 211, 153, 0.22);
+  --callout-warn: #fbbf24;
+  --callout-warn-bg: rgba(245, 158, 11, 0.08);
+  --callout-warn-border: rgba(251, 191, 36, 0.24);
+  --selection-bg: rgba(52, 211, 153, 0.30);
   --warn: #fbbf24;
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.12);
@@ -92,8 +104,7 @@ button, input, select, textarea {
 }
 
 ::selection {
-  background: var(--accent-soft);
-  color: var(--text-primary);
+  background: var(--selection-bg);
 }
 
 .editor-app {
@@ -1093,41 +1104,45 @@ button, input, select, textarea {
   overflow-x: auto;
 }
 
-/* Preview Callouts — unified lime-green (tip) & emerald-green (theorem/definition/note); warning stays amber */
+/* Preview Callouts — modern hairline rounded panels (lime / emerald pair + amber warning) */
 .preview-content .callout {
   margin: 1.5rem 0;
   padding: 0.9rem 1.15rem;
   background: var(--callout-green-bg);
-  border-left: 3px solid var(--callout-green);
-  border-radius: 0 10px 10px 0;
+  border: 1px solid var(--callout-green-border);
+  border-radius: 8px;
 }
 
 .preview-content .callout-icon { display: inline-flex; align-items: center; color: var(--callout-green); }
+.preview-content .callout-title { color: var(--callout-green); }
 
 .preview-content .callout--tip {
   background: var(--callout-lime-bg);
-  border-left-color: var(--callout-lime);
+  border-color: var(--callout-lime-border);
 }
-.preview-content .callout--tip .callout-icon { color: var(--callout-lime); }
+.preview-content .callout--tip .callout-icon,
+.preview-content .callout--tip .callout-title { color: var(--callout-lime); }
 
 .preview-content .callout--warning {
-  background: var(--bg-surface);
-  border-left-color: var(--warn);
+  background: var(--callout-warn-bg);
+  border-color: var(--callout-warn-border);
 }
-.preview-content .callout--warning .callout-icon { color: var(--warn); }
+.preview-content .callout--warning .callout-icon,
+.preview-content .callout--warning .callout-title { color: var(--callout-warn); }
 
 .preview-content .callout--proof {
   background: var(--bg-surface);
-  border-left-color: var(--hairline-strong);
+  border-color: var(--hairline-strong);
 }
-.preview-content .callout--proof .callout-icon { color: var(--text-muted); }
+.preview-content .callout--proof .callout-icon,
+.preview-content .callout--proof .callout-title { color: var(--text-secondary); }
 
 .preview-content .callout-header {
   display: flex;
   align-items: center;
   gap: 0.45rem;
   font-weight: 600;
-  font-size: 0.87rem;
+  font-size: 0.86rem;
   margin-bottom: 0.3rem;
 }
 

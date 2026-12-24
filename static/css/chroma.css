@@ -6,6 +6,7 @@
   --code-fg: #24292f;
   --code-ln: #8b949e;
   --code-hl: rgba(24, 24, 27, 0.05);
+  --code-selection-bg: #cce3fd;
   --inline-code-bg: rgba(24, 24, 27, 0.06);
   --inline-code-color: #18181b;
 }
@@ -15,6 +16,7 @@
   --code-fg: #e4e4e7;
   --code-ln: #71717a;
   --code-hl: rgba(255, 255, 255, 0.06);
+  --code-selection-bg: #264f78;
   --inline-code-bg: rgba(255, 255, 255, 0.09);
   --inline-code-color: #f4f4f5;
 }
@@ -28,6 +30,15 @@
   overflow: hidden;
   max-width: 100%;
   min-width: 0;
+}
+
+.code-block ::selection,
+.highlight ::selection,
+pre::selection,
+pre ::selection,
+code::selection,
+code ::selection {
+  background-color: var(--code-selection-bg);
 }
 
 .code-header {
