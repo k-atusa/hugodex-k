@@ -101,7 +101,10 @@ params:
     darkTheme: "noborder_dark"
 ```
 
-- `lightTheme` / `darkTheme`는 블로그의 라이트/다크 토글과 `postMessage`로 자동 동기화됩니다.
+- `lightTheme` / `darkTheme`: 댓글 영역 근처에 진입할 때 현재 테마로 스크립트를 지연 주입(`IntersectionObserver`, OAuth `?giscus=`/`#giscusContainer` 복귀 시 즉시 로드)하며, 로드 중·후의 라이트/다크 토글은 `data-theme` 갱신 및 `postMessage`(`setConfig`)로 동기화됩니다.
+- `strict`, `reactionsEnabled`, `emitMetadata`는 `"0"`/`"1"` 문자열을 권장합니다(템플릿에서 숫자 `0`/`1` 및 불리언 `true`/`false`도 `"0"`/`"1"`로 정규화됩니다).
+- `strict: "0"`은 GitHub Discussions 퍼지 검색을 사용하므로, 경로가 비슷한 글 사이의 오매칭을 피하려면 `"1"` 설정을 권장합니다.
+- `mapping: "pathname"`과 `defaultContentLanguageInSubdir: false` 조합에서는 한국어(`/posts/.../`)와 영어(`/en/posts/.../`) 글의 댓글 스레드가 분리되며, 프로젝트 페이지(`/<repo>/posts/.../`)에서는 저장소 이름이 바뀌면 `pathname` 매핑도 달라집니다.
 - 특정 글에서만 댓글을 숨기려면 해당 글 frontmatter에 `comments: false`를 넣습니다.
 - 로컬 `dev.py` 에디터 미리보기에는 댓글 위젯이 표시되지 않으며, Hugo 빌드 결과(배포 페이지)에서만 동작합니다.
 

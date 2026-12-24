@@ -26,15 +26,25 @@
   }
 
   function syncGiscusTheme(theme) {
-    var iframe = document.querySelector('iframe.giscus-frame');
-    if (!iframe || !iframe.contentWindow) return;
     var section = document.querySelector('.post-comments');
-    var lightTheme = (section && section.getAttribute('data-giscus-light')) || 'noborder_light';
-    var darkTheme = (section && section.getAttribute('data-giscus-dark')) || 'noborder_dark';
-    iframe.contentWindow.postMessage(
-      { giscus: { setConfig: { theme: theme === 'dark' ? darkTheme : lightTheme } } },
-      'https://giscus.app'
-    );
+    if (!section) return;
+    var lightTheme = section.getAttribute('data-giscus-light') || 'noborder_light';
+    var darkTheme = section.getAttribute('data-giscus-dark') || 'noborder_dark';
+    var giscusTheme = theme === 'dark' ? darkTheme : lightTheme;
+    var script = document.querySelector('script[src="https://giscus.app/client.js"]');
+    if (script) {
+      script.setAttribute('data-theme', giscusTheme);
+    }
+    var iframe = document.querySelector('iframe.giscus-frame');
+    if (iframe && iframe.contentWindow) {
+      iframe.contentWindow.postMessage(
+        { giscus: { setConfig: { theme: giscusTheme } } },
+        'https://giscus.app'
+      );
+    }
+    if (!window.__hugodexGiscusReady) {
+      window.__hugodexGiscusThemeDirty = true;
+    }
   }
 
   function reRenderMermaid(theme) {
