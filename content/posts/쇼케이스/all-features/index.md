@@ -110,7 +110,7 @@ Goldmark의 `unsafe: true` 설정으로 본문에 `<canvas>`, `<input>`, `<scrip
     <input type="range" id="sineAmpRange" min="10" max="90" value="45" style="cursor: pointer;">
     <span id="sineAmpDisplay" style="font-family: monospace; font-weight: 600; color: var(--text-primary, #18181b);">45</span>
   </div>
-  <canvas id="sineWaveCanvas" width="540" height="90" style="width: 100%; max-width: 540px; height: 90px; background: #18181b; border-radius: 8px; display: block;"></canvas>
+  <canvas id="sineWaveCanvas" width="540" height="90" style="width: 100%; max-width: 540px; height: auto; background: #18181b; border-radius: 8px; display: block;"></canvas>
   <script>
     (function() {
       const canvas = document.getElementById('sineWaveCanvas');

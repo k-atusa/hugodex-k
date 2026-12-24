@@ -109,6 +109,7 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: var(--bg-primary);
+  overflow-x: clip;
 }
 
 body {
@@ -117,6 +118,7 @@ body {
   font-family: var(--font-sans);
   line-height: 1.7;
   min-height: 100vh;
+  overflow-x: clip;
 }
 
 ::selection {
@@ -409,9 +411,13 @@ button {
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 
-.post-card-title a { transition: color 0.14s ease; }
+.post-card-title a {
+  min-width: 0;
+  transition: color 0.14s ease;
+}
 
 .post-card:hover .post-card-title a {
   color: var(--accent);
@@ -767,6 +773,7 @@ button {
   align-items: center;
   gap: 0.55rem;
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   padding: 0.15rem 0;
@@ -780,8 +787,14 @@ button {
 
 .folder-toggle .icon-folder { color: var(--accent); }
 
+.folder-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .folder-chevron {
   color: var(--text-muted);
+  flex-shrink: 0;
   transition: transform 0.16s ease;
 }
 
@@ -793,6 +806,7 @@ button {
   font-weight: 400;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
 .folder-open-link {
@@ -800,6 +814,7 @@ button {
   font-weight: 500;
   color: var(--text-muted);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .folder-open-link:hover { color: var(--accent); }
@@ -840,6 +855,7 @@ button {
   color: var(--text-primary);
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .folder-entry:hover .entry-link,
@@ -1211,7 +1227,9 @@ button {
   font-family: var(--font-mono);
   font-size: 0.84375rem;
   line-height: 1.65;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   white-space: pre;
   word-break: normal;
   overflow-wrap: normal;
@@ -1494,6 +1512,14 @@ button {
     padding: 0.85rem 1.1rem;
   }
 
+  .site-logo {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .site-nav {
     display: none;
     position: absolute;
@@ -1540,6 +1566,8 @@ button {
     gap: 0.15rem;
     padding-left: 0.75rem;
   }
+
+  .tag-search-input { font-size: 1rem; }
 
   .post-nav { grid-template-columns: 1fr; }
   .post-title { font-size: 1.68rem; }
