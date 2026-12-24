@@ -21,15 +21,13 @@
   --accent-soft: rgba(4, 120, 87, 0.09);
   --accent-ring: rgba(4, 120, 87, 0.24);
 
-  /* Callouts — modern muted semantic colors (borderless left-bar style) */
-  --callout-note: #64748b;
-  --callout-note-bg: #f5f6f8;
-  --callout-tip: #1c7c5a;
-  --callout-tip-bg: #f3f8f5;
-  --callout-theorem: #3b6d9c;
-  --callout-theorem-bg: #f4f7fa;
-  --callout-warn: #b07424;
-  --callout-warn-bg: #faf6f0;
+  /* Callouts — base (near-black green), theorem (green), warning (amber) */
+  --callout-base: #1f332c;
+  --callout-base-bg: #f4f6f5;
+  --callout-theorem: #15805a;
+  --callout-theorem-bg: #f1f7f4;
+  --callout-warn: #b4690e;
+  --callout-warn-bg: #faf6ef;
   --selection-bg: rgba(4, 120, 87, 0.22);
   --warn: #b45309;
   --danger: #b91c1c;
@@ -59,15 +57,13 @@
   --accent-soft: rgba(52, 211, 153, 0.12);
   --accent-ring: rgba(52, 211, 153, 0.28);
 
-  /* Callouts — modern muted semantic colors (borderless left-bar style) */
-  --callout-note: #94a3b8;
-  --callout-note-bg: rgba(148, 163, 184, 0.08);
-  --callout-tip: #4ec99b;
-  --callout-tip-bg: rgba(78, 201, 155, 0.08);
-  --callout-theorem: #7aaad6;
-  --callout-theorem-bg: rgba(122, 170, 214, 0.08);
-  --callout-warn: #e0a94c;
-  --callout-warn-bg: rgba(224, 169, 76, 0.09);
+  /* Callouts — base (near-white green), theorem (green), warning (amber) */
+  --callout-base: #dce9e3;
+  --callout-base-bg: rgba(220, 233, 227, 0.07);
+  --callout-theorem: #34b887;
+  --callout-theorem-bg: rgba(52, 184, 135, 0.09);
+  --callout-warn: #e2a03f;
+  --callout-warn-bg: rgba(226, 160, 63, 0.09);
   --selection-bg: rgba(52, 211, 153, 0.30);
   --warn: #fbbf24;
   --danger: #f87171;
@@ -1091,23 +1087,17 @@ button, input, select, textarea {
   overflow-x: auto;
 }
 
-/* Preview Callouts — borderless left-bar style with modern muted semantic hues */
+/* Preview Callouts — borderless left-bar style: base (near-black/white green), theorem (green), warning (amber) */
 .preview-content .callout {
   margin: 1.5rem 0;
   padding: 0.9rem 1.15rem;
-  background: var(--callout-note-bg);
+  background: var(--callout-base-bg);
   border: none;
-  border-left: 3px solid var(--callout-note);
+  border-left: 3px solid var(--callout-base);
   border-radius: 0 8px 8px 0;
 }
 
-.preview-content .callout-icon { display: inline-flex; align-items: center; color: var(--callout-note); }
-
-.preview-content .callout--tip {
-  background: var(--callout-tip-bg);
-  border-left-color: var(--callout-tip);
-}
-.preview-content .callout--tip .callout-icon { color: var(--callout-tip); }
+.preview-content .callout-icon { display: inline-flex; align-items: center; color: var(--callout-base); }
 
 .preview-content .callout--theorem,
 .preview-content .callout--definition {
