@@ -89,16 +89,12 @@ sequenceDiagram
 <svg viewBox="0 0 540 116" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width: 100%; height: auto; margin: 1.5rem auto; display: block;">
   <rect x="8" y="22" width="144" height="72" rx="10" fill="var(--bg-secondary, #f5f5f4)" stroke="var(--hairline-strong, rgba(24,24,27,0.16))" stroke-width="1"/>
   <text x="80" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-primary, #18181b)">클라이언트</text>
-
   <line x1="158" y1="58" x2="212" y2="58" stroke="var(--text-muted, #71717a)" stroke-width="1.5" stroke-dasharray="4 4"/>
   <polygon points="212,53 222,58 212,63" fill="var(--text-muted, #71717a)"/>
-
   <rect x="228" y="22" width="144" height="72" rx="10" fill="var(--info-soft, rgba(55,48,163,0.08))" stroke="var(--info, #3730a3)" stroke-width="1.25"/>
   <text x="300" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="var(--info, #3730a3)">API 게이트웨이</text>
-
   <line x1="378" y1="58" x2="424" y2="58" stroke="var(--text-muted, #71717a)" stroke-width="1.5"/>
   <polygon points="424,53 434,58 424,63" fill="var(--text-muted, #71717a)"/>
-
   <rect x="440" y="22" width="92" height="72" rx="10" fill="var(--bg-secondary, #f5f5f4)" stroke="var(--hairline-strong, rgba(24,24,27,0.16))" stroke-width="1"/>
   <text x="486" y="63" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-primary, #18181b)">DB</text>
 </svg>

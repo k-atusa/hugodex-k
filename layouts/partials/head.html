@@ -2,22 +2,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+  {{- $desc := site.Params.description -}}
+  {{- with .Description -}}
+    {{- $desc = . -}}
+  {{- else with .Summary -}}
+    {{- $desc = . | plainify | truncate 160 -}}
+  {{- end -}}
   <title>{{ if .IsHome }}{{ site.Title }}{{ with site.Params.description }} — {{ . }}{{ end }}{{ else }}{{ .Title }} — {{ site.Title }}{{ end }}</title>
-  <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ with .Summary }}{{ . | plainify | truncate 160 }}{{ else }}{{ site.Params.description }}{{ end }}{{ end }}">
+  <meta name="description" content="{{ $desc }}">
   <meta name="author" content="{{ with .Params.author }}{{ . }}{{ else }}{{ site.Params.author }}{{ end }}">
 
   <link rel="canonical" href="{{ .Permalink }}">
   {{ if .IsTranslated }}
     {{ range .AllTranslations }}
       <link rel="alternate" hreflang="{{ .Language.LanguageCode | default .Lang }}" href="{{ .Permalink }}">
-    {{ end }}
-    {{ with index .Translations 0 }}
-      <link rel="alternate" hreflang="x-default" href="{{ .Permalink }}">
+      {{ if eq .Lang $.Sites.Default.Language.Lang }}
+        <link rel="alternate" hreflang="x-default" href="{{ .Permalink }}">
+      {{ end }}
     {{ end }}
   {{ end }}
 
   <meta property="og:title" content="{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }}{{ end }}">
-  <meta property="og:description" content="{{ with .Description }}{{ . }}{{ else }}{{ with .Summary }}{{ . | plainify | truncate 160 }}{{ else }}{{ site.Params.description }}{{ end }}{{ end }}">
+  <meta property="og:description" content="{{ $desc }}">
   <meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}">
   <meta property="og:url" content="{{ .Permalink }}">
   <meta property="og:site_name" content="{{ site.Title }}">
@@ -36,7 +42,7 @@
 
   <meta name="twitter:card" content="{{ if $ogImage }}summary_large_image{{ else }}summary{{ end }}">
   <meta name="twitter:title" content="{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }}{{ end }}">
-  <meta name="twitter:description" content="{{ with .Description }}{{ . }}{{ else }}{{ with .Summary }}{{ . | plainify | truncate 160 }}{{ else }}{{ site.Params.description }}{{ end }}{{ end }}">
+  <meta name="twitter:description" content="{{ $desc }}">
 
   <script>
     (function () {

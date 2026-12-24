@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import json
 import mimetypes
-import os
 import re
 import shutil
 import threading
@@ -61,7 +60,7 @@ def parse_scalar(val_str: str):
         return True
     if low == "false":
         return False
-    if low in ("null", "~", "none"):
+    if low in ("null", "~"):
         return None
 
     if len(s) >= 2 and s[0] == '"' and s[-1] == '"':
@@ -271,10 +270,15 @@ def serialize_yaml(data: dict) -> str:
         elif isinstance(val, str):
             if key in ("title", "description", "category"):
                 lines.append(f"{key}: {json.dumps(val, ensure_ascii=False)}")
-            elif re.match(r"^\d{4}-\d{2}-\d{2}", val):
+            elif re.match(
+                r"^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:\s?(?:Z|[+-]\d{2}:?\d{2}))?)?$",
+                val,
+            ):
                 lines.append(f"{key}: {val}")
             elif (
                 any(c in val for c in (":", '"', "'", "#", "{", "}", "[", "]", "\n"))
+                or val.startswith(("- ", "? ", "*", "&", "!", "%", "@", "`", "|", ">"))
+                or val in ("-", "?")
                 or val.strip() != val
                 or val.lower() in ("true", "false", "null", "~", "none", "")
             ):
@@ -542,7 +546,14 @@ class DevServerHandler(BaseHTTPRequestHandler):
     server_version = "hugodex-k/2.1"
 
     def log_message(self, format, *args):
-        print(f"[{datetime.now().strftime('%H:%M:%S')}] {args[0]} - {args[1]}")
+        if str(format) == '"%s" %s %s' and len(args) >= 2:
+            msg = f"{args[0]} - {args[1]}"
+        else:
+            try:
+                msg = str(format) % args if args else str(format)
+            except Exception:
+                msg = " ".join(str(a) for a in args) if args else str(format)
+        print(f"[{datetime.now().strftime('%H:%M:%S')}] {msg}")
 
     def send_json(self, data, status: int = 200):
         body = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
@@ -677,18 +688,18 @@ class DevServerHandler(BaseHTTPRequestHandler):
 
         # Editor SPA
         if path in ("/editor", "/editor/"):
-            self.serve_file(STATIC_DIR / "editor" / "index.html", STATIC_DIR)
+            self.serve_file(STATIC_DIR / "editor" / "index.html", STATIC_DIR / "editor")
             return
         if path.startswith("/editor/"):
             rel = path[len("/editor/") :].lstrip("/")
-            self.serve_file(STATIC_DIR / "editor" / rel, STATIC_DIR)
+            self.serve_file(STATIC_DIR / "editor" / rel, STATIC_DIR / "editor")
             return
 
         # Shared static assets
         for prefix in ("/vendor/", "/css/", "/js/"):
             if path.startswith(prefix):
                 rel = path.lstrip("/")
-                self.serve_file(STATIC_DIR / rel, STATIC_DIR)
+                self.serve_file(STATIC_DIR / rel, STATIC_DIR / prefix.strip("/"))
                 return
 
         # Post co-located assets: /posts/{slug}/{file} or /content/posts/{slug}/{file}
@@ -947,7 +958,12 @@ class DevServerHandler(BaseHTTPRequestHandler):
             old_parent = post_dir.parent
             try:
                 if lang in ("ko", "en"):
-                    target = post_dir / ("index.en.md" if lang == "en" else "index.md")
+                    if lang == "en":
+                        target = post_dir / "index.en.md"
+                    else:
+                        target = post_dir / "index.md"
+                        if not target.exists() and (post_dir / "index.ko.md").exists():
+                            target = post_dir / "index.ko.md"
                     if target.is_file():
                         target.unlink()
                         remaining = [f for f in post_dir.iterdir() if f.name.endswith(".md")]

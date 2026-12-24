@@ -32,9 +32,6 @@ params:
     lightTheme: "noborder_light"
     darkTheme: "noborder_dark"
 
-ignoreFiles:
-  - "/editor/"
-
 taxonomies:
   category: categories
   tag: tags

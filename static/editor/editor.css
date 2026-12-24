@@ -4,6 +4,7 @@
 [data-theme="light"] {
   --bg-canvas: #ffffff;
   --bg-chrome: #f6f6f5;
+  --bg-secondary: #f5f5f4;
   --bg-hover: #ececeb;
   --bg-subtle: #ececeb;
   --bg-surface: #f5f5f4;
@@ -17,9 +18,10 @@
 
   /* Brand accent reserved for active states, focus rings, dirty Save CTA */
   --accent: #047857;
-  --accent-hover: #065f46;
   --accent-soft: rgba(4, 120, 87, 0.09);
   --accent-ring: rgba(4, 120, 87, 0.24);
+  --info: #3730a3;
+  --info-soft: rgba(55, 48, 163, 0.08);
 
   /* Callouts — base (near-black green), theorem (green), warning (amber) */
   --callout-base: #1f332c;
@@ -41,6 +43,7 @@
 [data-theme="dark"] {
   --bg-canvas: #0f0f10;
   --bg-chrome: #151517;
+  --bg-secondary: #18181b;
   --bg-hover: #212124;
   --bg-subtle: #212124;
   --bg-surface: #18181b;
@@ -53,9 +56,10 @@
   --text-muted: #71717a;
 
   --accent: #34d399;
-  --accent-hover: #6ee7b7;
   --accent-soft: rgba(52, 211, 153, 0.12);
   --accent-ring: rgba(52, 211, 153, 0.28);
+  --info: #a5b4fc;
+  --info-soft: rgba(165, 180, 252, 0.11);
 
   /* Callouts — base (near-white green), theorem (green), warning (amber) */
   --callout-base: #dce9e3;

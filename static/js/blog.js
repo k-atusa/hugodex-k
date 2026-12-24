@@ -122,10 +122,6 @@
   /* 3. Code copy button (supports lineNos=table, lineNos=inline, bare pre) */
   function extractCodeText(block) {
     if (!block) return '';
-    if (block.classList.contains('mermaid-wrap')) {
-      var m = block.querySelector('.mermaid');
-      return (m && m.getAttribute('data-mermaid-src')) || '';
-    }
     var codeEl = block.querySelector('td.lntd:last-child code')
       || block.querySelector('pre code')
       || block.querySelector('pre');
@@ -161,7 +157,7 @@
     document.addEventListener('click', function (e) {
       var btn = e.target.closest('.copy-code-btn');
       if (!btn) return;
-      var block = btn.closest('.code-block') || btn.closest('.mermaid-wrap');
+      var block = btn.closest('.code-block');
       var text = extractCodeText(block);
       if (!text) return;
 
@@ -237,6 +233,14 @@
     });
 
     var loading = false;
+    var onScrollFallback = null;
+
+    function detachScrollFallback() {
+      if (onScrollFallback) {
+        window.removeEventListener('scroll', onScrollFallback);
+        onScrollFallback = null;
+      }
+    }
 
     function loadNextPage() {
       if (loading || !trigger) return;
@@ -245,6 +249,7 @@
         if (loader) loader.remove();
         trigger.remove();
         trigger = null;
+        detachScrollFallback();
         return;
       }
 
@@ -271,6 +276,7 @@
             trigger.remove();
             trigger = null;
             if (loader) loader.remove();
+            detachScrollFallback();
           }
           loading = false;
           if (loader) loader.style.display = 'none';
@@ -287,11 +293,12 @@
       }, { rootMargin: '300px' });
       observer.observe(trigger);
     } else {
-      window.addEventListener('scroll', function () {
+      onScrollFallback = function () {
         if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 500) {
           loadNextPage();
         }
-      }, { passive: true });
+      };
+      window.addEventListener('scroll', onScrollFallback, { passive: true });
     }
   }
 
@@ -410,7 +417,13 @@
     var linkMap = {};
     var headings = [];
     tocLinks.forEach(function (a) {
-      var id = decodeURIComponent(a.getAttribute('href').slice(1));
+      var rawId = a.getAttribute('href').slice(1);
+      var id = rawId;
+      try {
+        id = decodeURIComponent(rawId);
+      } catch (err) {
+        id = rawId;
+      }
       var target = document.getElementById(id);
       if (target) {
         linkMap[id] = a;

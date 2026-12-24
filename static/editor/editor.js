@@ -71,7 +71,10 @@
     previewTimer: null,
     gutterTimer: null,
     syncingFrom: null,
-    confirmResolve: null
+    confirmResolve: null,
+    postSession: 0,
+    editVersion: 0,
+    mermaidRenderGen: 0
   };
 
   var el = {};
@@ -265,7 +268,7 @@
       var btn = e.target.closest('.tb-btn');
       if (!btn) return;
       var action = btn.getAttribute('data-action');
-      if (action && action !== 'image') {
+      if (action) {
         e.preventDefault();
         handleToolbarAction(action);
       }
@@ -798,6 +801,8 @@
           state.currentPost.frontmatter = Object.assign({}, state.currentPost.frontmatter, {
             title: state.currentPost.frontmatter.title || slug
           });
+          state.postSession++;
+          state.editVersion++;
           state.currentPost.content = '';
           state.currentPost.dirty = true;
           populateForm();
@@ -814,6 +819,8 @@
       var cat = getSingleCategory(fm);
       fm.categories = cat ? [cat] : [];
 
+      state.postSession++;
+      state.editVersion++;
       state.currentPost = {
         slug: slug,
         folder: data.folder || slug,
@@ -855,16 +862,20 @@
     if (!state.currentPost.slug) return false;
     clearTimeout(state.autoSaveTimer);
     syncStateFromForm();
+    var targetSlug = state.currentPost.slug;
+    var targetLang = state.currentPost.lang;
+    var sentSession = state.postSession;
+    var sentVersion = state.editVersion;
     setSyncStatus('저장 중', 'dirty');
 
     var payload = {
       frontmatter: state.currentPost.frontmatter,
       content: state.currentPost.content,
-      lang: state.currentPost.lang
+      lang: targetLang
     };
 
     try {
-      var res = await fetch('/api/posts/' + encodeURIComponent(state.currentPost.slug), {
+      var res = await fetch('/api/posts/' + encodeURIComponent(targetSlug), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -874,23 +885,32 @@
         throw new Error('HTTP ' + res.status + ' ' + txt);
       }
       var resData = await res.json().catch(function () { return {}; });
-      state.currentPost.dirty = false;
-      state.currentPost.existsOnDisk = true;
-      if (resData.folder) state.currentPost.folder = resData.folder;
-      if (typeof resData.category_folder === 'string') state.currentPost.categoryFolder = resData.category_folder;
-      if (resData.file_path) state.currentPost.filePath = resData.file_path;
-      el.savePostBtn.classList.remove('is-dirty');
-      updateCategoryBreadcrumb();
-      el.filePathDisplay.textContent = state.currentPost.filePath;
-      setSyncStatus(isAuto ? '자동 저장됨' : '저장됨', 'synced');
-      if (!isAuto) showToast('저장됨', 'success');
+      var isSameSession = state.postSession === sentSession && state.currentPost.slug === targetSlug && state.currentPost.lang === targetLang;
+      var isLatestEdit = isSameSession && state.editVersion === sentVersion;
+      if (isSameSession) {
+        state.currentPost.existsOnDisk = true;
+        if (resData.folder) state.currentPost.folder = resData.folder;
+        if (typeof resData.category_folder === 'string') state.currentPost.categoryFolder = resData.category_folder;
+        if (resData.file_path) state.currentPost.filePath = resData.file_path;
+        updateCategoryBreadcrumb();
+        el.filePathDisplay.textContent = state.currentPost.filePath;
+      }
+      if (isLatestEdit) {
+        state.currentPost.dirty = false;
+        setSyncStatus(isAuto ? '자동 저장됨' : '저장됨', 'synced');
+      }
+      if (!isAuto) showToast(isSameSession ? '저장됨' : ('저장됨: ' + targetSlug), 'success');
       await fetchPosts();
-      updateLangUI(state.currentPost.lang);
-      updateDeleteLangVisibility();
+      if (state.postSession === sentSession && state.currentPost.slug === targetSlug && state.currentPost.lang === targetLang) {
+        updateLangUI(state.currentPost.lang);
+        updateDeleteLangVisibility();
+      }
       return true;
     } catch (err) {
-      setSyncStatus('저장 실패', 'error');
-      showToast('저장 실패: ' + err.message, 'error');
+      if (state.postSession === sentSession && state.currentPost.slug === targetSlug && state.currentPost.lang === targetLang && state.editVersion === sentVersion) {
+        setSyncStatus('저장 실패', 'error');
+      }
+      showToast('저장 실패 (' + targetSlug + '): ' + err.message, 'error');
       return false;
     }
   }
@@ -1047,6 +1067,8 @@
 
   function resetEditor() {
     clearTimeout(state.autoSaveTimer);
+    state.postSession++;
+    state.editVersion++;
     state.currentPost = {
       slug: '',
       folder: '',
@@ -1069,6 +1091,7 @@
   function markDirty() {
     if (!state.currentPost.slug) return;
     state.currentPost.dirty = true;
+    state.editVersion++;
     setSyncStatus('저장', 'dirty');
     clearTimeout(state.autoSaveTimer);
     state.autoSaveTimer = setTimeout(function () {
@@ -1152,8 +1175,15 @@
 
   async function switchLanguage(targetLang) {
     if (!state.currentPost.slug || state.currentPost.lang === targetLang) return;
-    if (state.currentPost.dirty) await savePost(true);
-    loadPost(state.currentPost.slug, targetLang);
+    var originSlug = state.currentPost.slug;
+    var originLang = state.currentPost.lang;
+    var originSession = state.postSession;
+    if (state.currentPost.dirty) {
+      var saved = await savePost(true);
+      if (!saved) return;
+      if (state.postSession !== originSession || state.currentPost.slug !== originSlug || state.currentPost.lang !== originLang) return;
+    }
+    loadPost(originSlug, targetLang);
   }
 
   function updateUrl(slug, lang) {
@@ -1442,6 +1472,7 @@
   }
 
   function renderPreview() {
+    var renderGen = ++state.mermaidRenderGen;
     var raw = el.markdownEditor.value;
     var title = el.postTitleInput.value.trim();
     var titleHtml = title ? '<h1 class="preview-doc-title">' + escapeHtml(title) + '</h1>' : '';
@@ -1548,8 +1579,10 @@
       });
       mermaidNodes.reduce(function (chain, node) {
         return chain.then(function () {
+          if (renderGen !== state.mermaidRenderGen || !node.isConnected) return;
           var src = node.textContent;
           return mermaid.run({ nodes: [node] }).catch(function (err) {
+            if (renderGen !== state.mermaidRenderGen || !node.isConnected) return;
             node.className = 'mermaid-error';
             node.textContent = 'Mermaid 구문 오류: ' + (err && err.message ? err.message : src);
           });
@@ -1901,8 +1934,14 @@
   }
 
   /* ── Modals ─────────────────────────────────────────────── */
+  function sanitizeCategoryDir(raw) {
+    var cat = String(raw || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').replace(/\s+/g, ' ').trim().replace(/^\.+|\.+$/g, '');
+    if (!cat || cat === '.' || cat === '..') return '';
+    return cat;
+  }
+
   function updateNewPostPathHint() {
-    var cat = el.newPostCategory.value.trim();
+    var cat = sanitizeCategoryDir(el.newPostCategory.value);
     var slug = sanitizeSlug(el.newPostSlug.value) || '{slug}';
     el.newPostSlugHint.textContent = cat
       ? ('content/posts/' + cat + '/' + slug + '/')

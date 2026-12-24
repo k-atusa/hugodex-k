@@ -41,6 +41,7 @@ jobs:
             --minify \
             --gc \
             --baseURL "${{ steps.pages.outputs.base_url }}/"
+          rm -rf ./public/editor
 
       - name: Upload Artifact
         uses: actions/upload-pages-artifact@v3

@@ -14,7 +14,7 @@
 {{- end -}}
 {{- $hasToc := and .TableOfContents (gt (len (findRE "<li" .TableOfContents)) 0) -}}
 
-<article class="post-single{{ if $hasToc }} has-toc{{ end }}">
+<article class="post-single">
   <header class="post-header">
     <div class="post-meta-row">
       {{ if $catName }}
