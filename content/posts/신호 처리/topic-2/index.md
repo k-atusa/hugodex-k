@@ -3,7 +3,7 @@ title: "푸리에 변환과 신호 처리의 수학적 기초"
 date: 2026-11-16T09:15:00+09:00
 draft: false
 categories: ["신호 처리"]
-tags: ["수학", "푸리에변환", "신호처리"]
+tags: ["수학", "푸리에변환", "알고리즘"]
 math: true
 mermaid: false
 ---

@@ -3,7 +3,7 @@ title: "Distributed Consensus and Raft Architecture"
 date: 2026-11-17T14:30:00+09:00
 draft: false
 categories: ["Distributed Systems"]
-tags: ["DistributedSystems", "Consensus", "Raft"]
+tags: ["Consensus", "Raft", "Architecture"]
 math: true
 mermaid: true
 ---

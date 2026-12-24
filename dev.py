@@ -323,15 +323,84 @@ def sanitize_filename(raw_name: str) -> str:
     return name
 
 
-def find_post_dir(slug: str) -> Path | None:
+def sanitize_category_dir(raw_category: str) -> str:
+    cat = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", raw_category or "")
+    cat = re.sub(r"\s+", " ", cat).strip().strip(".")
+    if not cat or cat in (".", ".."):
+        return ""
+    return cat
+
+
+def is_post_bundle(directory: Path) -> bool:
+    return directory.is_dir() and any(
+        (directory / name).is_file() for name in ("index.md", "index.ko.md", "index.en.md")
+    )
+
+
+def iter_post_dirs() -> list[tuple[Path, str]]:
+    results: list[tuple[Path, str]] = []
+    if not POSTS_DIR.exists():
+        return results
+
+    for item in sorted(POSTS_DIR.iterdir()):
+        if not item.is_dir() or item.name.startswith("."):
+            continue
+        if is_post_bundle(item):
+            results.append((item, ""))
+            continue
+        for child in sorted(item.iterdir()):
+            if not child.is_dir() or child.name.startswith("."):
+                continue
+            if is_post_bundle(child):
+                results.append((child, item.name))
+    return results
+
+
+def find_post_dir(slug: str) -> tuple[Path | None, str]:
     if not POSTS_DIR.exists() or not slug:
-        return None
-    if "/" in slug or "\\" in slug or slug in (".", ".."):
-        return None
+        return None, ""
+    if "/" in slug or "\\" in slug or "\x00" in slug or slug in (".", ".."):
+        return None, ""
     direct = POSTS_DIR / slug
-    if direct.is_dir() and is_within(direct, POSTS_DIR):
-        return direct
-    return None
+    if is_post_bundle(direct) and is_within(direct, POSTS_DIR):
+        return direct, ""
+    for cat_dir in sorted(POSTS_DIR.iterdir()):
+        if not cat_dir.is_dir() or cat_dir.name.startswith("."):
+            continue
+        candidate = cat_dir / slug
+        if is_post_bundle(candidate) and is_within(candidate, POSTS_DIR):
+            return candidate, cat_dir.name
+    return None, ""
+
+
+def prune_empty_category_dir(folder: Path):
+    try:
+        if folder != POSTS_DIR and is_within(folder, POSTS_DIR) and folder.is_dir():
+            if not any(folder.iterdir()):
+                folder.rmdir()
+    except Exception:
+        pass
+
+
+def sync_post_folder(post_dir: Path, slug: str, category: str) -> tuple[Path, str]:
+    cat_folder = sanitize_category_dir(category)
+    target_dir = (POSTS_DIR / cat_folder / slug) if cat_folder else (POSTS_DIR / slug)
+    if not is_within(target_dir, POSTS_DIR):
+        raise ValueError("Invalid target category directory")
+    if post_dir.resolve() == target_dir.resolve():
+        return post_dir, cat_folder
+    if target_dir.exists():
+        raise FileExistsError(f"Post '{slug}' already exists in '{cat_folder or 'root'}'")
+
+    target_dir.parent.mkdir(parents=True, exist_ok=True)
+    old_parent = post_dir.parent
+    shutil.move(str(post_dir), str(target_dir))
+    prune_empty_category_dir(old_parent)
+    return target_dir, cat_folder
+
+
+def get_post_rel_folder(slug: str, category_folder: str) -> str:
+    return f"{category_folder}/{slug}" if category_folder else slug
 
 
 def get_post_files_list(post_dir: Path) -> list[str]:
@@ -357,13 +426,7 @@ def detect_thumbnail(post_dir: Path, slug: str) -> str | None:
 
 def scan_all_posts() -> list[dict]:
     posts: list[dict] = []
-    if not POSTS_DIR.exists():
-        return posts
-
-    for item in sorted(POSTS_DIR.iterdir()):
-        if not item.is_dir() or item.name.startswith("."):
-            continue
-
+    for item, cat_folder in iter_post_dirs():
         target_file = None
         default_lang = "ko"
         if (item / "index.md").exists():
@@ -392,17 +455,21 @@ def scan_all_posts() -> list[dict]:
         if (item / "index.en.md").exists():
             langs.append("en")
 
+        # Keep category synced with physical folder on disk
+        category = cat_folder
+
         tags = fm.get("tags")
         if isinstance(tags, str):
             tags = [t.strip() for t in tags.split(",") if t.strip()]
         elif not isinstance(tags, list):
             tags = [str(tags)] if tags else []
 
-        category = extract_single_category(fm)
         draft = bool(fm.get("draft", False))
 
         posts.append({
             "slug": slug,
+            "folder": get_post_rel_folder(slug, cat_folder),
+            "category_folder": cat_folder,
             "title": str(fm.get("title") or slug),
             "date": str(fm.get("date") or ""),
             "draft": draft,
@@ -561,18 +628,21 @@ class DevServerHandler(BaseHTTPRequestHandler):
 
         if path.startswith("/api/posts/"):
             slug = urllib.parse.unquote(path[len("/api/posts/") :].strip("/"))
-            post_dir = find_post_dir(slug)
+            post_dir, cat_folder = find_post_dir(slug)
             if not post_dir:
                 self.send_json({"error": f"Post '{slug}' not found"}, 404)
                 return
 
             lang = qs.get("lang", ["ko"])[0].lower()
+            has_primary_ko = (post_dir / "index.md").exists() or (post_dir / "index.ko.md").exists()
             if lang == "en":
                 target_file = post_dir / "index.en.md"
+                is_primary = not has_primary_ko
             else:
                 target_file = post_dir / "index.md"
                 if not target_file.exists() and (post_dir / "index.ko.md").exists():
                     target_file = post_dir / "index.ko.md"
+                is_primary = True
 
             if not target_file.is_file():
                 self.send_json({"error": f"Language '{lang}' not found for '{slug}'"}, 404)
@@ -581,11 +651,20 @@ class DevServerHandler(BaseHTTPRequestHandler):
             try:
                 content_str = target_file.read_text(encoding="utf-8", errors="replace")
                 fm, body = parse_post_file(content_str)
-                fm["category"] = extract_single_category(fm)
-                if "categories" not in fm or not fm["categories"]:
-                    fm["categories"] = [fm["category"]] if fm["category"] else []
+                # Primary language category stays strictly synced with disk category folder
+                if is_primary:
+                    fm["category"] = cat_folder
+                    fm["categories"] = [cat_folder] if cat_folder else []
+                else:
+                    en_cat = extract_single_category(fm)
+                    fm["category"] = en_cat
+                    fm["categories"] = [en_cat] if en_cat else []
+                rel_folder = get_post_rel_folder(slug, cat_folder)
                 self.send_json({
                     "slug": slug,
+                    "folder": rel_folder,
+                    "category_folder": cat_folder,
+                    "file_path": f"content/posts/{rel_folder}/{target_file.name}",
                     "lang": lang,
                     "frontmatter": fm,
                     "content": body,
@@ -619,7 +698,7 @@ class DevServerHandler(BaseHTTPRequestHandler):
             parts = subpath.split("/", 1)
             if len(parts) == 2:
                 p_slug, f_name = parts[0], parts[1]
-                p_dir = find_post_dir(p_slug)
+                p_dir, _ = find_post_dir(p_slug)
                 if p_dir and not f_name.lower().endswith(".md"):
                     candidate = p_dir / f_name
                     if candidate.is_file() and is_within(candidate, p_dir):
@@ -670,9 +749,16 @@ class DevServerHandler(BaseHTTPRequestHandler):
                 self.send_json({"error": "Invalid slug"}, 400)
                 return
 
-            post_dir = POSTS_DIR / slug
+            existing_dir, _ = find_post_dir(slug)
+            if existing_dir:
+                self.send_json({"error": f"Post '{slug}' already exists"}, 409)
+                return
+
+            fm = normalize_frontmatter(fm_in, slug, fill_defaults=True)
+            cat_folder = sanitize_category_dir(extract_single_category(fm))
+            post_dir = (POSTS_DIR / cat_folder / slug) if cat_folder else (POSTS_DIR / slug)
             if not is_within(post_dir, POSTS_DIR):
-                self.send_json({"error": "Invalid slug"}, 400)
+                self.send_json({"error": "Invalid slug or category"}, 400)
                 return
             if post_dir.exists():
                 self.send_json({"error": f"Post '{slug}' already exists"}, 409)
@@ -680,12 +766,20 @@ class DevServerHandler(BaseHTTPRequestHandler):
 
             try:
                 post_dir.mkdir(parents=True, exist_ok=True)
-                fm = normalize_frontmatter(fm_in, slug, fill_defaults=True)
                 serialized = serialize_yaml(fm) + "\n\n" + content.lstrip("\r\n")
                 target_file = post_dir / ("index.en.md" if lang == "en" else "index.md")
                 target_file.write_text(serialized, encoding="utf-8")
+                rel_folder = get_post_rel_folder(slug, cat_folder)
                 self.send_json(
-                    {"success": True, "slug": slug, "lang": lang, "file": target_file.name},
+                    {
+                        "success": True,
+                        "slug": slug,
+                        "folder": rel_folder,
+                        "category_folder": cat_folder,
+                        "file_path": f"content/posts/{rel_folder}/{target_file.name}",
+                        "lang": lang,
+                        "file": target_file.name,
+                    },
                     201,
                 )
             except Exception as e:
@@ -694,7 +788,7 @@ class DevServerHandler(BaseHTTPRequestHandler):
 
         if path.startswith("/api/upload/"):
             slug = urllib.parse.unquote(path[len("/api/upload/") :].strip("/"))
-            post_dir = find_post_dir(slug)
+            post_dir, _ = find_post_dir(slug)
             if not post_dir:
                 self.send_json({"error": f"Post '{slug}' not found"}, 404)
                 return
@@ -758,7 +852,7 @@ class DevServerHandler(BaseHTTPRequestHandler):
 
         if path.startswith("/api/posts/"):
             slug = urllib.parse.unquote(path[len("/api/posts/") :].strip("/"))
-            post_dir = find_post_dir(slug)
+            post_dir, cat_folder = find_post_dir(slug)
             if not post_dir:
                 self.send_json({"error": f"Post '{slug}' not found"}, 404)
                 return
@@ -774,6 +868,13 @@ class DevServerHandler(BaseHTTPRequestHandler):
 
             try:
                 fm = normalize_frontmatter(fm_in, slug, fill_defaults=True)
+                has_primary_ko = (post_dir / "index.md").exists() or (post_dir / "index.ko.md").exists()
+                is_primary = (lang == "ko") or (not has_primary_ko)
+
+                # Sync physical category folder whenever primary language category changes
+                if is_primary:
+                    post_dir, cat_folder = sync_post_folder(post_dir, slug, extract_single_category(fm))
+
                 target_file = post_dir / ("index.en.md" if lang == "en" else "index.md")
                 if lang == "ko":
                     legacy_ko = post_dir / "index.ko.md"
@@ -782,13 +883,19 @@ class DevServerHandler(BaseHTTPRequestHandler):
 
                 serialized = serialize_yaml(fm) + "\n\n" + content.lstrip("\r\n")
                 target_file.write_text(serialized, encoding="utf-8")
+                rel_folder = get_post_rel_folder(slug, cat_folder)
                 self.send_json({
                     "success": True,
                     "slug": slug,
+                    "folder": rel_folder,
+                    "category_folder": cat_folder,
+                    "file_path": f"content/posts/{rel_folder}/{target_file.name}",
                     "lang": lang,
                     "file": target_file.name,
                     "frontmatter": fm,
                 })
+            except FileExistsError as e:
+                self.send_json({"error": str(e)}, 409)
             except Exception as e:
                 self.send_json({"error": str(e)}, 500)
             return
@@ -805,7 +912,7 @@ class DevServerHandler(BaseHTTPRequestHandler):
         if m_file:
             slug = urllib.parse.unquote(m_file.group(1))
             filename = sanitize_filename(m_file.group(2))
-            post_dir = find_post_dir(slug)
+            post_dir, _ = find_post_dir(slug)
             if not post_dir or not filename:
                 self.send_json({"error": "Invalid path"}, 404)
                 return
@@ -831,12 +938,13 @@ class DevServerHandler(BaseHTTPRequestHandler):
         # DELETE /api/posts/{slug} (optional ?lang=en to delete single translation)
         if path.startswith("/api/posts/"):
             slug = urllib.parse.unquote(path[len("/api/posts/") :].strip("/"))
-            post_dir = find_post_dir(slug)
+            post_dir, _ = find_post_dir(slug)
             if not post_dir:
                 self.send_json({"error": f"Post '{slug}' not found"}, 404)
                 return
 
             lang = qs.get("lang", [None])[0]
+            old_parent = post_dir.parent
             try:
                 if lang in ("ko", "en"):
                     target = post_dir / ("index.en.md" if lang == "en" else "index.md")
@@ -845,12 +953,14 @@ class DevServerHandler(BaseHTTPRequestHandler):
                         remaining = [f for f in post_dir.iterdir() if f.name.endswith(".md")]
                         if not remaining:
                             shutil.rmtree(post_dir)
+                            prune_empty_category_dir(old_parent)
                         self.send_json({"success": True, "slug": slug, "lang": lang})
                         return
                     self.send_json({"error": "Language file not found"}, 404)
                     return
 
                 shutil.rmtree(post_dir)
+                prune_empty_category_dir(old_parent)
                 self.send_json({"success": True, "slug": slug})
             except Exception as e:
                 self.send_json({"error": str(e)}, 500)

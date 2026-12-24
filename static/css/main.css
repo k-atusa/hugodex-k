@@ -29,12 +29,24 @@
   --danger: #b91c1c;
   --danger-soft: rgba(185, 28, 28, 0.08);
 
-  /* Card fallback cover (subtle botanical green) */
-  --card-cover-a: #e8f1ed;
-  --card-cover-b: #f1f5f3;
+  /* Card system (cohesive emerald-tinted surfaces for ALL cards) */
+  --card-bg: #eef7f2;
+  --card-bg-hover: #e3f1e9;
+  --card-border: rgba(4, 120, 87, 0.22);
+  --card-border-hover: rgba(4, 120, 87, 0.52);
+  --card-accent-bar: #059669;
+  --card-category-bg: rgba(5, 150, 105, 0.12);
+  --card-cover-a: #d4ecdf;
+  --card-cover-b: #eef7f2;
+
+  /* Callouts: unified lime → green pair (warning stays amber) */
+  --callout-lime: #65a30d;
+  --callout-lime-bg: #f3f9e8;
+  --callout-green: #047857;
+  --callout-green-bg: #edf7f3;
 
   --shadow-float: 0 12px 32px rgba(24, 24, 27, 0.10), 0 2px 6px rgba(24, 24, 27, 0.04);
-  --shadow-card-hover: 0 10px 26px rgba(4, 78, 56, 0.09);
+  --shadow-card-hover: 0 10px 26px rgba(4, 120, 87, 0.12);
 
   --font-sans: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Noto Sans KR", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -66,11 +78,24 @@
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.12);
 
-  --card-cover-a: #152620;
-  --card-cover-b: #131917;
+  /* Card system (cohesive deep-pine emerald surfaces for ALL cards) */
+  --card-bg: #13211b;
+  --card-bg-hover: #182b23;
+  --card-border: rgba(52, 211, 153, 0.22);
+  --card-border-hover: rgba(52, 211, 153, 0.50);
+  --card-accent-bar: #10b981;
+  --card-category-bg: rgba(52, 211, 153, 0.14);
+  --card-cover-a: #1a3529;
+  --card-cover-b: #12211b;
+
+  /* Callouts: unified lime → green pair (warning stays amber) */
+  --callout-lime: #a3e635;
+  --callout-lime-bg: rgba(163, 230, 53, 0.09);
+  --callout-green: #34d399;
+  --callout-green-bg: rgba(52, 211, 153, 0.10);
 
   --shadow-float: 0 14px 36px rgba(0, 0, 0, 0.48);
-  --shadow-card-hover: 0 12px 28px rgba(0, 0, 0, 0.36);
+  --shadow-card-hover: 0 12px 28px rgba(0, 0, 0, 0.40);
 }
 
 /* Reset & Base */
@@ -158,22 +183,15 @@ button {
 }
 
 .site-logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: var(--text-primary);
   flex-shrink: 0;
 }
 
-.logo-mark {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--accent);
-  flex-shrink: 0;
+.site-logo:hover {
+  color: var(--accent);
 }
 
 .site-nav .nav-list {
@@ -305,10 +323,11 @@ button {
 }
 
 .page-title--home {
-  font-size: 1.125rem;
-  font-weight: 500;
-  letter-spacing: -0.015em;
-  color: var(--text-secondary);
+  font-size: clamp(1.85rem, 4vw, 2.3rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.18;
+  color: var(--accent);
 }
 
 .title-hash {
@@ -539,7 +558,7 @@ button {
   flex-shrink: 0;
 }
 
-/* Mode 2: Large Cards (subtle emerald-tinted hover & card surface) */
+/* Mode 2: Large Cards (cohesive green card family for ALL posts) */
 .posts-stream[data-view="large-block"] {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -552,12 +571,15 @@ button {
   display: flex;
   flex-direction: column;
   border-radius: 14px;
-  background: var(--bg-secondary);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
   overflow: hidden;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .posts-stream[data-view="large-block"] .post-card:hover {
+  background: var(--card-bg-hover);
+  border-color: var(--card-border-hover);
   transform: translateY(-2px);
   box-shadow: var(--shadow-card-hover);
 }
@@ -591,13 +613,25 @@ button {
 .posts-stream[data-view="large-block"] .post-card-body {
   padding: 1rem 1.15rem 1.15rem;
   flex: 1;
-  border-top: 2px solid var(--accent-soft);
+  border-top: 3px solid var(--card-accent-bar);
 }
 
 .posts-stream[data-view="large-block"] .post-card-main {
   display: flex;
   flex-direction: column;
-  gap: 0.42rem;
+  gap: 0.45rem;
+}
+
+.posts-stream[data-view="large-block"] .post-card-meta,
+.posts-stream[data-view="small-block"] .post-card-meta {
+  justify-content: space-between;
+}
+
+.posts-stream[data-view="large-block"] .post-card-category {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--card-category-bg);
+  color: var(--accent);
 }
 
 .posts-stream[data-view="large-block"] .post-card-title {
@@ -605,7 +639,7 @@ button {
   font-weight: 700;
 }
 
-/* Mode 3: Small Cards */
+/* Mode 3: Small Cards (cohesive green card family for ALL posts) */
 .posts-stream[data-view="small-block"] {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -618,12 +652,15 @@ button {
   display: flex;
   flex-direction: column;
   border-radius: 10px;
-  background: var(--bg-secondary);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
   overflow: hidden;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
 }
 
 .posts-stream[data-view="small-block"] .post-card:hover {
+  background: var(--card-bg-hover);
+  border-color: var(--card-border-hover);
   transform: translateY(-2px);
   box-shadow: var(--shadow-card-hover);
 }
@@ -650,15 +687,22 @@ button {
 }
 
 .posts-stream[data-view="small-block"] .post-card-body {
-  padding: 0.8rem 0.9rem 0.9rem;
+  padding: 0.78rem 0.9rem 0.9rem;
   flex: 1;
-  border-top: 2px solid var(--accent-soft);
+  border-top: 3px solid var(--card-accent-bar);
 }
 
 .posts-stream[data-view="small-block"] .post-card-main {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.34rem;
+}
+
+.posts-stream[data-view="small-block"] .post-card-category {
+  padding: 0.08rem 0.44rem;
+  border-radius: 999px;
+  background: var(--card-category-bg);
+  color: var(--accent);
 }
 
 .posts-stream[data-view="small-block"] .post-card-title {
@@ -1279,25 +1323,38 @@ button {
   -webkit-overflow-scrolling: touch;
 }
 
-/* Callouts — semantic hues by meaning */
+/* Callouts — unified lime-green (tip) & emerald-green (theorem/definition/note); warning stays amber */
 .callout {
   margin: 1.75rem 0;
   padding: 0.95rem 1.2rem;
-  background: var(--bg-secondary);
+  background: var(--callout-green-bg);
   border: none;
-  border-left: 3px solid var(--text-muted);
+  border-left: 3px solid var(--callout-green);
   border-radius: 0 10px 10px 0;
 }
 
-.callout--tip { border-left-color: var(--accent); }
-.callout--tip .callout-icon { color: var(--accent); }
-.callout--warning { border-left-color: var(--warn); }
+.callout-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--callout-green);
+}
+
+.callout--tip {
+  background: var(--callout-lime-bg);
+  border-left-color: var(--callout-lime);
+}
+.callout--tip .callout-icon { color: var(--callout-lime); }
+
+.callout--warning {
+  background: var(--bg-secondary);
+  border-left-color: var(--warn);
+}
 .callout--warning .callout-icon { color: var(--warn); }
-.callout--theorem,
-.callout--definition { border-left-color: var(--info); }
-.callout--theorem .callout-icon,
-.callout--definition .callout-icon { color: var(--info); }
-.callout--proof { border-left-color: var(--hairline-strong); }
+
+.callout--proof {
+  background: var(--bg-secondary);
+  border-left-color: var(--hairline-strong);
+}
 .callout--proof .callout-icon { color: var(--text-muted); }
 
 .callout-header {
@@ -1308,12 +1365,6 @@ button {
   font-size: 0.88rem;
   margin-bottom: 0.35rem;
   color: var(--text-primary);
-}
-
-.callout-icon {
-  display: inline-flex;
-  align-items: center;
-  color: var(--text-secondary);
 }
 
 .callout-content {

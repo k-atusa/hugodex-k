@@ -39,7 +39,7 @@ params:
 
 ## 글 작성
 
-`python dev.py` 실행 후 에디터에서 작성하거나, `content/posts/{slug}/index.md`를 직접 만듭니다.
+`python dev.py` 실행 후 에디터에서 작성하거나, `content/posts/{category}/{slug}/index.md` (미분류는 `content/posts/{slug}/index.md`)를 직접 만듭니다. 에디터에서 카테고리를 바꾸면 실제 폴더 위치가 자동으로 동기화됩니다.
 
 ```markdown
 ---
@@ -115,7 +115,7 @@ params:
 
 ```
 hugodex-k/
-├── content/posts/{slug}/   # index.md, index.en.md, 첨부 이미지
+├── content/posts/{category}/{slug}/  # 카테고리 폴더와 동기화된 번들 (index.md, index.en.md, 첨부 이미지)
 ├── layouts/                # Hugo 템플릿 (home, posts, categories, tags, single)
 ├── static/
 │   ├── css/                # main.css, chroma.css

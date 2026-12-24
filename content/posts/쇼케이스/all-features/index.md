@@ -3,7 +3,7 @@ title: "기능 테스트"
 date: 2026-11-18T10:00:00+09:00
 draft: false
 categories: ["쇼케이스"]
-tags: ["LaTeX", "KaTeX", "Mermaid", "Chroma", "쇼케이스"]
+tags: ["LaTeX", "KaTeX", "Mermaid", "Chroma", "SVG"]
 math: true
 mermaid: true
 ---

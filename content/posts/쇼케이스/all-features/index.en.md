@@ -3,7 +3,7 @@ title: "Feature Showcase"
 date: 2026-11-18T10:00:00+09:00
 draft: false
 categories: ["Showcase"]
-tags: ["LaTeX", "KaTeX", "Mermaid", "Chroma", "Showcase"]
+tags: ["LaTeX", "KaTeX", "Mermaid", "Chroma", "SVG"]
 math: true
 mermaid: true
 ---

@@ -3,7 +3,7 @@ title: "분산 합의 알고리즘과 Raft 아키텍처"
 date: 2026-11-17T14:30:00+09:00
 draft: false
 categories: ["분산 시스템"]
-tags: ["분산시스템", "합의알고리즘", "Raft"]
+tags: ["합의알고리즘", "Raft", "아키텍처"]
 math: true
 mermaid: true
 ---

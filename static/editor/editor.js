@@ -42,6 +42,9 @@
     expandedFolders: {},  // folders default collapsed
     currentPost: {
       slug: '',
+      folder: '',
+      categoryFolder: '',
+      filePath: '',
       lang: 'ko',
       existsOnDisk: false,
       frontmatter: {
@@ -76,7 +79,7 @@
 
   function cacheElements() {
     var ids = [
-      'sidebarToggleBtn', 'blogHomeLink', 'currentSlugDisplay',
+      'sidebarToggleBtn', 'blogHomeLink', 'currentCategoryDisplay',
       'langSeg', 'langKoBtn', 'langEnBtn',
       'saveState', 'syncStatusDot', 'syncStatusText', 'savePostBtn',
       'inspectorToggleBtn', 'themeToggleBtn',
@@ -431,15 +434,15 @@
           .replace(/-+/g, '-');
         if (auto) {
           el.newPostSlug.value = auto;
-          el.newPostSlugHint.textContent = 'content/posts/' + auto + '/';
         }
       }
+      updateNewPostPathHint();
     });
     el.newPostSlug.addEventListener('input', function () {
       el.newPostSlug.dataset.manual = el.newPostSlug.value ? '1' : '';
-      var clean = sanitizeSlug(el.newPostSlug.value);
-      el.newPostSlugHint.textContent = 'content/posts/' + (clean || '{slug}') + '/';
+      updateNewPostPathHint();
     });
+    el.newPostCategory.addEventListener('input', updateNewPostPathHint);
     el.submitNewPostBtn.addEventListener('click', submitNewPost);
     [el.newPostTitle, el.newPostSlug, el.newPostCategory].forEach(function (inp) {
       inp.addEventListener('keydown', function (e) {
@@ -813,6 +816,9 @@
 
       state.currentPost = {
         slug: slug,
+        folder: data.folder || slug,
+        categoryFolder: data.category_folder || '',
+        filePath: data.file_path || ('content/posts/' + slug + '/' + (lang === 'en' ? 'index.en.md' : 'index.md')),
         lang: lang,
         existsOnDisk: true,
         frontmatter: {
@@ -867,9 +873,15 @@
         var txt = await res.text();
         throw new Error('HTTP ' + res.status + ' ' + txt);
       }
+      var resData = await res.json().catch(function () { return {}; });
       state.currentPost.dirty = false;
       state.currentPost.existsOnDisk = true;
+      if (resData.folder) state.currentPost.folder = resData.folder;
+      if (typeof resData.category_folder === 'string') state.currentPost.categoryFolder = resData.category_folder;
+      if (resData.file_path) state.currentPost.filePath = resData.file_path;
       el.savePostBtn.classList.remove('is-dirty');
+      updateCategoryBreadcrumb();
+      el.filePathDisplay.textContent = state.currentPost.filePath;
       setSyncStatus(isAuto ? '자동 저장됨' : '저장됨', 'synced');
       if (!isAuto) showToast('저장됨', 'success');
       await fetchPosts();
@@ -885,7 +897,7 @@
 
   async function deletePost(slug) {
     if (!slug) return;
-    var ok = await askConfirm('글 삭제', 'content/posts/' + slug + '/ 폴더와 모든 파일을 삭제합니다.', '삭제', true);
+    var ok = await askConfirm('글 삭제', (state.currentPost.filePath ? state.currentPost.filePath.replace(/\/[^/]+$/, '/') : ('content/posts/' + slug + '/')) + ' 폴더와 모든 파일을 삭제합니다.', '삭제', true);
     if (!ok) return;
     clearTimeout(state.autoSaveTimer);
     try {
@@ -978,7 +990,7 @@
     var fm = cp.frontmatter;
     var hasSlug = Boolean(cp.slug);
 
-    el.currentSlugDisplay.textContent = hasSlug ? cp.slug : '';
+    updateCategoryBreadcrumb();
     el.langSeg.style.display = hasSlug ? 'inline-flex' : 'none';
     el.saveState.style.display = hasSlug ? 'inline-flex' : 'none';
     el.savePostBtn.style.display = hasSlug ? 'inline-flex' : 'none';
@@ -996,7 +1008,7 @@
 
     el.inspectorPane.classList.toggle('collapsed', !state.inspectorOpen);
     el.inspectorToggleBtn.classList.toggle('active', state.inspectorOpen);
-    el.filePathDisplay.textContent = 'content/posts/' + cp.slug + '/' + (cp.lang === 'en' ? 'index.en.md' : 'index.md');
+    el.filePathDisplay.textContent = cp.filePath || ('content/posts/' + (cp.folder || cp.slug) + '/' + (cp.lang === 'en' ? 'index.en.md' : 'index.md'));
 
     el.postTitleInput.value = fm.title || '';
     el.postCategoryInput.value = getSingleCategory(fm);
@@ -1038,6 +1050,9 @@
     clearTimeout(state.autoSaveTimer);
     state.currentPost = {
       slug: '',
+      folder: '',
+      categoryFolder: '',
+      filePath: '',
       lang: 'ko',
       existsOnDisk: false,
       frontmatter: { title: '', date: '', draft: false, categories: [], tags: [], description: '', math: true, mermaid: false, comments: true },
@@ -1084,6 +1099,17 @@
     el.visHiddenBtn.classList.toggle('active', isDraft);
   }
 
+  function updateCategoryBreadcrumb() {
+    if (!state.currentPost.slug) {
+      el.currentCategoryDisplay.textContent = '';
+      el.currentCategoryDisplay.title = '';
+      return;
+    }
+    var cat = state.currentPost.categoryFolder || getSingleCategory(state.currentPost.frontmatter);
+    el.currentCategoryDisplay.textContent = cat || '미분류';
+    el.currentCategoryDisplay.title = state.currentPost.filePath || '';
+  }
+
   function updateDocMetaSummary() {
     var fm = state.currentPost.frontmatter;
     var parts = [];
@@ -1094,6 +1120,7 @@
     }
     if (fm.draft) parts.push('비공개');
     el.docMetaSummary.textContent = parts.join('  ·  ');
+    updateCategoryBreadcrumb();
   }
 
   function renderTagPreviewChips() {
@@ -1873,14 +1900,22 @@
   }
 
   /* ── Modals ─────────────────────────────────────────────── */
+  function updateNewPostPathHint() {
+    var cat = el.newPostCategory.value.trim();
+    var slug = sanitizeSlug(el.newPostSlug.value) || '{slug}';
+    el.newPostSlugHint.textContent = cat
+      ? ('content/posts/' + cat + '/' + slug + '/')
+      : ('content/posts/' + slug + '/');
+  }
+
   function openNewPostModal() {
     el.newPostTitle.value = '';
     el.newPostSlug.value = '';
     el.newPostSlug.dataset.manual = '';
-    el.newPostSlugHint.textContent = 'content/posts/{slug}/';
     el.newPostCategory.value = '';
     el.newPostLang.value = 'ko';
     el.newPostError.style.display = 'none';
+    updateNewPostPathHint();
     el.newPostModal.classList.add('active');
     setTimeout(function () { el.newPostTitle.focus(); }, 60);
   }

@@ -39,6 +39,9 @@ taxonomies:
   category: categories
   tag: tags
 
+permalinks:
+  posts: "/posts/:slugorfilename/"
+
 languages:
   ko:
     languageName: "한국어"

@@ -58,13 +58,6 @@
 
   <div class="post-card-body">
     <div class="post-card-main">
-      <h2 class="post-card-title">
-        <a href="{{ .RelPermalink }}">{{ .Title }}</a>
-        {{ if .Draft }}
-          <span class="visibility-badge hidden">{{ i18n "hidden_badge" | default "Private" }}</span>
-        {{ end }}
-      </h2>
-
       <div class="post-card-meta">
         {{ if $catName }}
           <a href="{{ $catUrl }}" class="post-card-category">
@@ -78,24 +71,31 @@
         <time datetime="{{ .Date.Format "2006-01-02" }}" class="post-card-date post-card-date--inline">
           {{ .Date.Format "2006-01-02" }}
         </time>
+      </div>
 
-        {{- $tagTerms := .GetTerms "tags" -}}
-        {{- if gt (len $tagTerms) 0 -}}
+      <h2 class="post-card-title">
+        <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+        {{ if .Draft }}
+          <span class="visibility-badge hidden">{{ i18n "hidden_badge" | default "Private" }}</span>
+        {{ end }}
+      </h2>
+
+      {{- $tagTerms := .GetTerms "tags" -}}
+      {{- if gt (len $tagTerms) 0 -}}
+        <div class="post-card-tags">
+          {{ range $tagTerms }}
+            <a href="{{ .RelPermalink }}" class="tag-item">#{{ .LinkTitle }}</a>
+          {{ end }}
+        </div>
+      {{- else -}}
+        {{- with .Params.tags -}}
           <div class="post-card-tags">
-            {{ range $tagTerms }}
-              <a href="{{ .RelPermalink }}" class="tag-item">#{{ .LinkTitle }}</a>
+            {{ range . }}
+              <a href="{{ printf "tags/%s/" (. | urlize) | relLangURL }}" class="tag-item">#{{ . }}</a>
             {{ end }}
           </div>
-        {{- else -}}
-          {{- with .Params.tags -}}
-            <div class="post-card-tags">
-              {{ range . }}
-                <a href="{{ printf "tags/%s/" (. | urlize) | relLangURL }}" class="tag-item">#{{ . }}</a>
-              {{ end }}
-            </div>
-          {{- end -}}
         {{- end -}}
-      </div>
+      {{- end -}}
     </div>
 
     <time datetime="{{ .Date.Format "2006-01-02" }}" class="post-card-date post-card-date--aside">

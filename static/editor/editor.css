@@ -21,8 +21,11 @@
   --accent-soft: rgba(4, 120, 87, 0.09);
   --accent-ring: rgba(4, 120, 87, 0.24);
 
-  /* Semantic content hues */
-  --info: #3730a3;
+  /* Callouts: unified lime → green pair (warning stays amber) */
+  --callout-lime: #65a30d;
+  --callout-lime-bg: #f3f9e8;
+  --callout-green: #047857;
+  --callout-green-bg: #edf7f3;
   --warn: #b45309;
   --danger: #b91c1c;
   --danger-soft: rgba(185, 28, 28, 0.08);
@@ -51,7 +54,11 @@
   --accent-soft: rgba(52, 211, 153, 0.12);
   --accent-ring: rgba(52, 211, 153, 0.28);
 
-  --info: #a5b4fc;
+  /* Callouts: unified lime → green pair (warning stays amber) */
+  --callout-lime: #a3e635;
+  --callout-lime-bg: rgba(163, 230, 53, 0.09);
+  --callout-green: #34d399;
+  --callout-green-bg: rgba(52, 211, 153, 0.10);
   --warn: #fbbf24;
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.12);
@@ -139,9 +146,9 @@ button, input, select, textarea {
   color: var(--text-primary);
 }
 
-.active-slug {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+.active-category {
+  font-size: 0.78rem;
+  font-weight: 500;
   color: var(--text-muted);
   padding-left: 0.25rem;
   overflow: hidden;
@@ -1086,24 +1093,33 @@ button, input, select, textarea {
   overflow-x: auto;
 }
 
-/* Preview Callouts (semantic colors) */
+/* Preview Callouts — unified lime-green (tip) & emerald-green (theorem/definition/note); warning stays amber */
 .preview-content .callout {
   margin: 1.5rem 0;
   padding: 0.9rem 1.15rem;
-  background: var(--bg-surface);
-  border-left: 3px solid var(--text-muted);
+  background: var(--callout-green-bg);
+  border-left: 3px solid var(--callout-green);
   border-radius: 0 10px 10px 0;
 }
 
-.preview-content .callout--tip { border-left-color: var(--accent); }
-.preview-content .callout--tip .callout-icon { color: var(--accent); }
-.preview-content .callout--warning { border-left-color: var(--warn); }
+.preview-content .callout-icon { display: inline-flex; align-items: center; color: var(--callout-green); }
+
+.preview-content .callout--tip {
+  background: var(--callout-lime-bg);
+  border-left-color: var(--callout-lime);
+}
+.preview-content .callout--tip .callout-icon { color: var(--callout-lime); }
+
+.preview-content .callout--warning {
+  background: var(--bg-surface);
+  border-left-color: var(--warn);
+}
 .preview-content .callout--warning .callout-icon { color: var(--warn); }
-.preview-content .callout--theorem,
-.preview-content .callout--definition { border-left-color: var(--info); }
-.preview-content .callout--theorem .callout-icon,
-.preview-content .callout--definition .callout-icon { color: var(--info); }
-.preview-content .callout--proof { border-left-color: var(--hairline-strong); }
+
+.preview-content .callout--proof {
+  background: var(--bg-surface);
+  border-left-color: var(--hairline-strong);
+}
 .preview-content .callout--proof .callout-icon { color: var(--text-muted); }
 
 .preview-content .callout-header {
@@ -1115,7 +1131,6 @@ button, input, select, textarea {
   margin-bottom: 0.3rem;
 }
 
-.preview-content .callout-icon { display: inline-flex; align-items: center; color: var(--text-secondary); }
 .preview-content .callout-content { color: var(--text-secondary); font-size: 0.94rem; }
 .preview-content .callout-content > *:last-child { margin-bottom: 0; }
 
@@ -1562,7 +1577,7 @@ button, input, select, textarea {
 
 @media (max-width: 980px) {
   .save-state,
-  .active-slug { display: none; }
+  .active-category { display: none; }
 
   .sidebar-pane {
     position: absolute;
