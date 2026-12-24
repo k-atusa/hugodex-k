@@ -21,16 +21,15 @@
   --accent-soft: rgba(4, 120, 87, 0.09);
   --accent-ring: rgba(4, 120, 87, 0.24);
 
-  /* Callouts — modern desaturated lime / emerald pair + amber warning */
-  --callout-lime: #3f7f22;
-  --callout-lime-bg: #f6faf2;
-  --callout-lime-border: #d7e7c8;
-  --callout-green: #0f7655;
-  --callout-green-bg: #f3faf7;
-  --callout-green-border: #cde6dc;
-  --callout-warn: #a15c07;
-  --callout-warn-bg: #fdf9f2;
-  --callout-warn-border: #eedbb8;
+  /* Callouts — modern muted semantic colors (borderless left-bar style) */
+  --callout-note: #64748b;
+  --callout-note-bg: #f5f6f8;
+  --callout-tip: #1c7c5a;
+  --callout-tip-bg: #f3f8f5;
+  --callout-theorem: #3b6d9c;
+  --callout-theorem-bg: #f4f7fa;
+  --callout-warn: #b07424;
+  --callout-warn-bg: #faf6f0;
   --selection-bg: rgba(4, 120, 87, 0.22);
   --warn: #b45309;
   --danger: #b91c1c;
@@ -60,16 +59,15 @@
   --accent-soft: rgba(52, 211, 153, 0.12);
   --accent-ring: rgba(52, 211, 153, 0.28);
 
-  /* Callouts — modern desaturated lime / emerald pair + amber warning */
-  --callout-lime: #a3e635;
-  --callout-lime-bg: rgba(132, 204, 22, 0.08);
-  --callout-lime-border: rgba(163, 230, 53, 0.22);
-  --callout-green: #34d399;
-  --callout-green-bg: rgba(52, 211, 153, 0.08);
-  --callout-green-border: rgba(52, 211, 153, 0.22);
-  --callout-warn: #fbbf24;
-  --callout-warn-bg: rgba(245, 158, 11, 0.08);
-  --callout-warn-border: rgba(251, 191, 36, 0.24);
+  /* Callouts — modern muted semantic colors (borderless left-bar style) */
+  --callout-note: #94a3b8;
+  --callout-note-bg: rgba(148, 163, 184, 0.08);
+  --callout-tip: #4ec99b;
+  --callout-tip-bg: rgba(78, 201, 155, 0.08);
+  --callout-theorem: #7aaad6;
+  --callout-theorem-bg: rgba(122, 170, 214, 0.08);
+  --callout-warn: #e0a94c;
+  --callout-warn-bg: rgba(224, 169, 76, 0.09);
   --selection-bg: rgba(52, 211, 153, 0.30);
   --warn: #fbbf24;
   --danger: #f87171;
@@ -272,35 +270,29 @@ button, input, select, textarea {
 
 .lang-tab.missing { opacity: 0.45; }
 
-.save-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-  padding: 0 0.25rem;
-}
-
 .status-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--text-muted);
+  flex-shrink: 0;
 }
 
-.status-dot.synced { background: var(--accent); opacity: 0.7; }
+.status-dot.synced { background: var(--accent); }
 .status-dot.dirty { background: var(--warn); }
 .status-dot.error { background: var(--danger); }
 
-/* Save button: quiet when synced, lights up emerald only when dirty */
+/* Unified save status + action button (green = saved, amber = unsaved, red = error) */
 .save-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   border: none;
-  background: var(--bg-surface);
-  color: var(--text-secondary);
+  background: var(--accent-soft);
+  color: var(--accent);
   padding: 0.28rem 0.68rem;
   border-radius: 6px;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -308,26 +300,21 @@ button, input, select, textarea {
 }
 
 .save-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+  filter: brightness(0.96);
 }
 
 .save-btn.is-dirty {
-  background: #047857;
-  color: #ffffff;
-}
-
-.save-btn.is-dirty:hover {
-  background: #065f46;
+  background: rgba(180, 83, 9, 0.11);
+  color: var(--warn);
 }
 
 [data-theme="dark"] .save-btn.is-dirty {
-  background: #34d399;
-  color: #052217;
+  background: rgba(251, 191, 36, 0.14);
 }
 
-[data-theme="dark"] .save-btn.is-dirty:hover {
-  background: #6ee7b7;
+.save-btn.is-error {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 /* Generic buttons (modals) */
@@ -1104,45 +1091,51 @@ button, input, select, textarea {
   overflow-x: auto;
 }
 
-/* Preview Callouts — modern hairline rounded panels (lime / emerald pair + amber warning) */
+/* Preview Callouts — borderless left-bar style with modern muted semantic hues */
 .preview-content .callout {
   margin: 1.5rem 0;
   padding: 0.9rem 1.15rem;
-  background: var(--callout-green-bg);
-  border: 1px solid var(--callout-green-border);
-  border-radius: 8px;
+  background: var(--callout-note-bg);
+  border: none;
+  border-left: 3px solid var(--callout-note);
+  border-radius: 0 8px 8px 0;
 }
 
-.preview-content .callout-icon { display: inline-flex; align-items: center; color: var(--callout-green); }
-.preview-content .callout-title { color: var(--callout-green); }
+.preview-content .callout-icon { display: inline-flex; align-items: center; color: var(--callout-note); }
 
 .preview-content .callout--tip {
-  background: var(--callout-lime-bg);
-  border-color: var(--callout-lime-border);
+  background: var(--callout-tip-bg);
+  border-left-color: var(--callout-tip);
 }
-.preview-content .callout--tip .callout-icon,
-.preview-content .callout--tip .callout-title { color: var(--callout-lime); }
+.preview-content .callout--tip .callout-icon { color: var(--callout-tip); }
+
+.preview-content .callout--theorem,
+.preview-content .callout--definition {
+  background: var(--callout-theorem-bg);
+  border-left-color: var(--callout-theorem);
+}
+.preview-content .callout--theorem .callout-icon,
+.preview-content .callout--definition .callout-icon { color: var(--callout-theorem); }
 
 .preview-content .callout--warning {
   background: var(--callout-warn-bg);
-  border-color: var(--callout-warn-border);
+  border-left-color: var(--callout-warn);
 }
-.preview-content .callout--warning .callout-icon,
-.preview-content .callout--warning .callout-title { color: var(--callout-warn); }
+.preview-content .callout--warning .callout-icon { color: var(--callout-warn); }
 
 .preview-content .callout--proof {
   background: var(--bg-surface);
-  border-color: var(--hairline-strong);
+  border-left-color: var(--hairline-strong);
 }
-.preview-content .callout--proof .callout-icon,
-.preview-content .callout--proof .callout-title { color: var(--text-secondary); }
+.preview-content .callout--proof .callout-icon { color: var(--text-muted); }
 
 .preview-content .callout-header {
   display: flex;
   align-items: center;
   gap: 0.45rem;
   font-weight: 600;
-  font-size: 0.86rem;
+  font-size: 0.87rem;
+  color: var(--text-primary);
   margin-bottom: 0.3rem;
 }
 
@@ -1591,7 +1584,6 @@ button, input, select, textarea {
 .toast-bar.error { background: var(--danger); color: #ffffff; }
 
 @media (max-width: 980px) {
-  .save-state,
   .active-category { display: none; }
 
   .sidebar-pane {

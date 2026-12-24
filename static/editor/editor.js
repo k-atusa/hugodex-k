@@ -81,7 +81,7 @@
     var ids = [
       'sidebarToggleBtn', 'blogHomeLink', 'currentCategoryDisplay',
       'langSeg', 'langKoBtn', 'langEnBtn',
-      'saveState', 'syncStatusDot', 'syncStatusText', 'savePostBtn',
+      'syncStatusDot', 'syncStatusText', 'savePostBtn',
       'inspectorToggleBtn', 'themeToggleBtn',
       'sidebarPane', 'postSearchInput', 'newPostBtn', 'sidebarTagBar', 'postList', 'sidebarCount',
       'formatBar', 'uploadImageBtn', 'imageFileInput', 'insertMenuBtn', 'insertMenu',
@@ -992,7 +992,6 @@
 
     updateCategoryBreadcrumb();
     el.langSeg.style.display = hasSlug ? 'inline-flex' : 'none';
-    el.saveState.style.display = hasSlug ? 'inline-flex' : 'none';
     el.savePostBtn.style.display = hasSlug ? 'inline-flex' : 'none';
     el.savePostBtn.classList.toggle('is-dirty', Boolean(cp.dirty));
     el.inspectorToggleBtn.style.display = hasSlug ? 'inline-flex' : 'none';
@@ -1070,8 +1069,7 @@
   function markDirty() {
     if (!state.currentPost.slug) return;
     state.currentPost.dirty = true;
-    el.savePostBtn.classList.add('is-dirty');
-    setSyncStatus('미저장', 'dirty');
+    setSyncStatus('저장', 'dirty');
     clearTimeout(state.autoSaveTimer);
     state.autoSaveTimer = setTimeout(function () {
       if (state.currentPost.slug && state.currentPost.dirty) {
@@ -1081,8 +1079,11 @@
   }
 
   function setSyncStatus(text, kind) {
+    var k = kind || 'synced';
     el.syncStatusText.textContent = text;
-    el.syncStatusDot.className = 'status-dot ' + (kind || 'synced');
+    el.syncStatusDot.className = 'status-dot ' + k;
+    el.savePostBtn.classList.toggle('is-dirty', k === 'dirty');
+    el.savePostBtn.classList.toggle('is-error', k === 'error');
   }
 
   function setVisibility(isDraft) {

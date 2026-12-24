@@ -29,24 +29,23 @@
   --danger: #b91c1c;
   --danger-soft: rgba(185, 28, 28, 0.08);
 
-  /* Card system — calm, uniform botanical tint for all cards */
-  --card-bg: #f2f7f4;
-  --card-bg-hover: #eaf2ee;
-  --card-border: rgba(4, 120, 87, 0.14);
-  --card-border-hover: rgba(4, 120, 87, 0.34);
-  --card-cover-a: #e2efe8;
-  --card-cover-b: #f2f7f4;
+  /* Card system — subtle low-saturation green-gray tint for all cards */
+  --card-bg: #f5f7f6;
+  --card-bg-hover: #eef2f0;
+  --card-border: rgba(24, 52, 42, 0.10);
+  --card-border-hover: rgba(4, 120, 87, 0.30);
+  --card-cover-a: #e7eeea;
+  --card-cover-b: #f3f6f4;
 
-  /* Callouts — modern desaturated lime / emerald pair + amber warning */
-  --callout-lime: #3f7f22;
-  --callout-lime-bg: #f6faf2;
-  --callout-lime-border: #d7e7c8;
-  --callout-green: #0f7655;
-  --callout-green-bg: #f3faf7;
-  --callout-green-border: #cde6dc;
-  --callout-warn: #a15c07;
-  --callout-warn-bg: #fdf9f2;
-  --callout-warn-border: #eedbb8;
+  /* Callouts — modern muted semantic colors (borderless left-bar style) */
+  --callout-note: #64748b;
+  --callout-note-bg: #f5f6f8;
+  --callout-tip: #1c7c5a;
+  --callout-tip-bg: #f3f8f5;
+  --callout-theorem: #3b6d9c;
+  --callout-theorem-bg: #f4f7fa;
+  --callout-warn: #b07424;
+  --callout-warn-bg: #faf6f0;
 
   --selection-bg: rgba(4, 120, 87, 0.22);
 
@@ -82,24 +81,23 @@
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.12);
 
-  /* Card system — calm, uniform deep-pine tint for all cards */
-  --card-bg: #131c18;
-  --card-bg-hover: #18241f;
-  --card-border: rgba(52, 211, 153, 0.15);
-  --card-border-hover: rgba(52, 211, 153, 0.34);
-  --card-cover-a: #1a2d25;
-  --card-cover-b: #131c18;
+  /* Card system — subtle low-saturation pine-charcoal tint for all cards */
+  --card-bg: #151918;
+  --card-bg-hover: #1a201e;
+  --card-border: rgba(167, 210, 194, 0.10);
+  --card-border-hover: rgba(52, 211, 153, 0.30);
+  --card-cover-a: #1b2421;
+  --card-cover-b: #141917;
 
-  /* Callouts — modern desaturated lime / emerald pair + amber warning */
-  --callout-lime: #a3e635;
-  --callout-lime-bg: rgba(132, 204, 22, 0.08);
-  --callout-lime-border: rgba(163, 230, 53, 0.22);
-  --callout-green: #34d399;
-  --callout-green-bg: rgba(52, 211, 153, 0.08);
-  --callout-green-border: rgba(52, 211, 153, 0.22);
-  --callout-warn: #fbbf24;
-  --callout-warn-bg: rgba(245, 158, 11, 0.08);
-  --callout-warn-border: rgba(251, 191, 36, 0.24);
+  /* Callouts — modern muted semantic colors (borderless left-bar style) */
+  --callout-note: #94a3b8;
+  --callout-note-bg: rgba(148, 163, 184, 0.08);
+  --callout-tip: #4ec99b;
+  --callout-tip-bg: rgba(78, 201, 155, 0.08);
+  --callout-theorem: #7aaad6;
+  --callout-theorem-bg: rgba(122, 170, 214, 0.08);
+  --callout-warn: #e0a94c;
+  --callout-warn-bg: rgba(224, 169, 76, 0.09);
 
   --selection-bg: rgba(52, 211, 153, 0.30);
 
@@ -1305,52 +1303,55 @@ button {
   -webkit-overflow-scrolling: touch;
 }
 
-/* Callouts — modern hairline rounded panels (lime / emerald pair + amber warning) */
+/* Callouts — borderless left-bar style with modern muted semantic hues */
 .callout {
   margin: 1.75rem 0;
-  padding: 0.95rem 1.15rem;
-  background: var(--callout-green-bg);
-  border: 1px solid var(--callout-green-border);
-  border-radius: 8px;
+  padding: 0.95rem 1.2rem;
+  background: var(--callout-note-bg);
+  border: none;
+  border-left: 3px solid var(--callout-note);
+  border-radius: 0 8px 8px 0;
 }
 
 .callout-icon {
   display: inline-flex;
   align-items: center;
-  color: var(--callout-green);
-}
-
-.callout-title {
-  color: var(--callout-green);
+  color: var(--callout-note);
 }
 
 .callout--tip {
-  background: var(--callout-lime-bg);
-  border-color: var(--callout-lime-border);
+  background: var(--callout-tip-bg);
+  border-left-color: var(--callout-tip);
 }
-.callout--tip .callout-icon,
-.callout--tip .callout-title { color: var(--callout-lime); }
+.callout--tip .callout-icon { color: var(--callout-tip); }
+
+.callout--theorem,
+.callout--definition {
+  background: var(--callout-theorem-bg);
+  border-left-color: var(--callout-theorem);
+}
+.callout--theorem .callout-icon,
+.callout--definition .callout-icon { color: var(--callout-theorem); }
 
 .callout--warning {
   background: var(--callout-warn-bg);
-  border-color: var(--callout-warn-border);
+  border-left-color: var(--callout-warn);
 }
-.callout--warning .callout-icon,
-.callout--warning .callout-title { color: var(--callout-warn); }
+.callout--warning .callout-icon { color: var(--callout-warn); }
 
 .callout--proof {
   background: var(--bg-secondary);
-  border-color: var(--hairline-strong);
+  border-left-color: var(--hairline-strong);
 }
-.callout--proof .callout-icon,
-.callout--proof .callout-title { color: var(--text-secondary); }
+.callout--proof .callout-icon { color: var(--text-muted); }
 
 .callout-header {
   display: flex;
   align-items: center;
   gap: 0.45rem;
   font-weight: 600;
-  font-size: 0.86rem;
+  font-size: 0.88rem;
+  color: var(--text-primary);
   margin-bottom: 0.35rem;
 }
 
